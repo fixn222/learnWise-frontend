@@ -19,7 +19,7 @@ export const departmentSchema = z.object({
 });
 
 export const subjectSchema = departmentSchema.extend({
-  departmentId: z.number({ required_error: "Department is required" }),
+  departmentId: z.number({ error: "Department is required" }),
 });
 
 export const userSchema = z.object({
@@ -45,20 +45,16 @@ export const classSchema = z.object({
     .min(2, "Class name must be at least 2 characters")
     .max(50, "Class name must be at most 50 characters"),
   description: z
-    .string({ required_error: "Description is required" })
+    .string({ error: "Description is required" })
     .min(5, "Description must be at least 5 characters"),
-  subjectId: z.coerce
-    .number({
-      required_error: "Subject is required",
-      invalid_type_error: "Subject is required",
-    })
+  subjectId: z
+    .number({ error: "Subject is required" })
     .min(1, "Subject is required"),
-  teacherId: z.string().min(1, "Teacher is required"),
-  capacity: z.coerce
-    .number({
-      required_error: "Capacity is required",
-      invalid_type_error: "Capacity is required",
-    })
+  teacherId: z
+    .string({ error: "Teacher is required" })
+    .min(1, "Teacher is required"),
+  capacity: z
+    .number({ error: "Capacity is required" })
     .min(1, "Capacity must be at least 1"),
   status: z.enum(["active", "inactive", "archived"]),
   bannerUrl: z.string().nullish(),
