@@ -1,5 +1,6 @@
 import { CLOUDINARY_CLOUD_NAME, CLOUDINARY_UPLOAD_PRESET } from "@/constants";
 import type { UploadWidgetProps, UploadWidgetValue } from "@/types/index.types";
+import { Button } from "@/components/ui/button";
 import { UploadCloud } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -69,7 +70,7 @@ const UploadWidget = ({
 
   if (!isConfigured) {
     return (
-      <p className="text-sm text-destructive">
+      <p className="text-sm text-muted-foreground">
         Image uploads aren't set up. Add the VITE_CLOUDINARY_* values from
         .env.example to your .env file.
       </p>
@@ -81,6 +82,18 @@ const UploadWidget = ({
       {preview ? (
         <div className="upload-preview">
           <img src={preview.url} alt="Uploaded preview" />
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={disabled}
+            onClick={() => {
+              setPreview(null);
+              onChange?.(null);
+            }}
+          >
+            Remove
+          </Button>
         </div>
       ) : (
         <div className="upload-dropzone" role="button" tabIndex={0}

@@ -1,4 +1,4 @@
-import { GraduationCap, School } from "lucide-react";
+import { GraduationCap, School, ShieldCheck } from "lucide-react";
 
 export const USER_ROLES = {
   STUDENT: "student",
@@ -17,35 +17,18 @@ export const ROLE_OPTIONS = [
     label: "Teacher",
     icon: School,
   },
+  {
+    value: USER_ROLES.ADMIN,
+    label: "Admin",
+    icon: ShieldCheck,
+  },
 ];
 
-export const DEPARTMENTS = [
-  "Computer Science",
-  "Mathematics",
-  "Physics",
-  "Chemistry",
-  "Biology",
-  "English",
-  "History",
-  "Geography",
-  "Economics",
-  "Business Administration",
-  "Engineering",
-  "Psychology",
-  "Sociology",
-  "Political Science",
-  "Philosophy",
-  "Education",
-  "Fine Arts",
-  "Music",
-  "Physical Education",
-  "Law",
-] as const;
-
-export const DEPARTMENT_OPT = DEPARTMENTS.map((dept) => ({
-  value: dept,
-  label: dept,
-}));
+export const CLASS_STATUS_OPTIONS = [
+  { value: "active", label: "Active" },
+  { value: "inactive", label: "Inactive" },
+  { value: "archived", label: "Archived" },
+];
 
 export const MAX_FILE_SIZE = 3 * 1024 * 1024; // 3MB in bytes
 export const ALLOWED_TYPES = [

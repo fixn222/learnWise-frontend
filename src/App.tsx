@@ -16,12 +16,20 @@ import { dataProvider } from "./providers/data.ts";
 import { authProvider } from "./providers/auth.ts";
 import { accessControlProvider } from "./providers/access-control.ts";
 import DashBoard from "./pages/DashBoard.tsx";
-import { BookOpen, GraduationCap, Home } from "lucide-react";
+import { BookOpen, Building2, GraduationCap, Home, Users } from "lucide-react";
 import { Layout } from "./components/refine-ui/layout/layout";
 import SubjectsList from "./pages/subjects/list.tsx";
-import SubjectsCreate from "./pages/subjects/Create.tsx";
+import { SubjectCreate, SubjectEdit } from "./pages/subjects/form.tsx";
+import DepartmentsList from "./pages/departments/list.tsx";
+import {
+  DepartmentCreate,
+  DepartmentEdit,
+} from "./pages/departments/form.tsx";
+import UsersList from "./pages/users/list.tsx";
+import { UserCreate, UserEdit } from "./pages/users/form.tsx";
 import ClassesList from "./pages/classes/list.tsx";
-import Create from "./pages/classes/Create.tsx";
+import ClassShow from "./pages/classes/show.tsx";
+import { ClassCreate, ClassEdit } from "./pages/classes/form.tsx";
 import ResetPassword from "./pages/auth/reset-password.tsx";
 import VerifyEmail from "./pages/auth/verify-email.tsx";
 import { SignInForm } from "./components/refine-ui/form/sign-in-form";
@@ -29,10 +37,10 @@ import { SignUpForm } from "./components/refine-ui/form/sign-up-form";
 import { ForgotPasswordForm } from "./components/refine-ui/form/forgot-password-form";
 import { ErrorComponent } from "./components/refine-ui/layout/error-component";
 
-const creatable = (resource: string, page: React.ReactNode) => (
+const guard = (resource: string, action: string, page: React.ReactNode) => (
   <CanAccess
     resource={resource}
-    action="create"
+    action={action}
     fallback={<p>You don't have permission to view this page.</p>}
   >
     {page}
@@ -74,16 +82,33 @@ function App() {
                   meta: { label: "Home", icon: <Home /> },
                 },
                 {
-                  name: 'subjects',
-                  list: '/subjects',
-                  create: '/subjects/create',
-                  meta: { label: 'Subjects', icon: <BookOpen /> }
+                  name: "departments",
+                  list: "/departments",
+                  create: "/departments/create",
+                  edit: "/departments/edit/:id",
+                  meta: { label: "Departments", icon: <Building2 /> },
                 },
                 {
-                  name: 'classes',
-                  list: '/classes',
-                  create: '/classes/create',
-                  meta: { label: 'Classes', icon: <GraduationCap /> }
+                  name: "subjects",
+                  list: "/subjects",
+                  create: "/subjects/create",
+                  edit: "/subjects/edit/:id",
+                  meta: { label: "Subjects", icon: <BookOpen /> },
+                },
+                {
+                  name: "classes",
+                  list: "/classes",
+                  create: "/classes/create",
+                  edit: "/classes/edit/:id",
+                  show: "/classes/show/:id",
+                  meta: { label: "Classes", icon: <GraduationCap /> },
+                },
+                {
+                  name: "users",
+                  list: "/users",
+                  create: "/users/create",
+                  edit: "/users/edit/:id",
+                  meta: { label: "Users", icon: <Users /> },
                 },
               ]}
             >
@@ -100,13 +125,62 @@ function App() {
 
                   <Route path="/" element={<DashBoard />} />
 
+                  <Route path="departments">
+                    <Route
+                      index
+                      element={guard("departments", "list", <DepartmentsList />)}
+                    />
+                    <Route
+                      path="create"
+                      element={guard("departments", "create", <DepartmentCreate />)}
+                    />
+                    <Route
+                      path="edit/:id"
+                      element={guard("departments", "edit", <DepartmentEdit />)}
+                    />
+                  </Route>
                   <Route path="subjects">
-                    <Route index element={<SubjectsList />} />
-                    <Route path="create" element={creatable("subjects", <SubjectsCreate />)} />
+                    <Route
+                      index
+                      element={guard("subjects", "list", <SubjectsList />)}
+                    />
+                    <Route
+                      path="create"
+                      element={guard("subjects", "create", <SubjectCreate />)}
+                    />
+                    <Route
+                      path="edit/:id"
+                      element={guard("subjects", "edit", <SubjectEdit />)}
+                    />
                   </Route>
                   <Route path="classes">
-                    <Route index element={<ClassesList />} />
-                    <Route path="create" element={creatable("classes", <Create />)} />
+                    <Route
+                      index
+                      element={guard("classes", "list", <ClassesList />)}
+                    />
+                    <Route
+                      path="create"
+                      element={guard("classes", "create", <ClassCreate />)}
+                    />
+                    <Route
+                      path="edit/:id"
+                      element={guard("classes", "edit", <ClassEdit />)}
+                    />
+                    <Route path="show/:id" element={<ClassShow />} />
+                  </Route>
+                  <Route path="users">
+                    <Route
+                      index
+                      element={guard("users", "list", <UsersList />)}
+                    />
+                    <Route
+                      path="create"
+                      element={guard("users", "create", <UserCreate />)}
+                    />
+                    <Route
+                      path="edit/:id"
+                      element={guard("users", "edit", <UserEdit />)}
+                    />
                   </Route>
 
                   <Route path="*" element={<ErrorComponent />} />

@@ -1,5 +1,9 @@
 import type { AuthProvider } from "@refinedev/core";
-import { authClient, getCurrentUser } from "@/lib/auth-client";
+import {
+  authClient,
+  forgetCurrentUser,
+  getCurrentUser,
+} from "@/lib/auth-client";
 
 type AuthError = { code?: string; message?: string };
 
@@ -21,6 +25,7 @@ export const authProvider: AuthProvider = {
       password,
       rememberMe: Boolean(remember),
     });
+    forgetCurrentUser();
 
     // The API has just emailed a new verification link.
     if (error?.code === "EMAIL_NOT_VERIFIED") {
@@ -72,7 +77,9 @@ export const authProvider: AuthProvider = {
   logout: async () => {
     const { error } = await authClient.signOut();
     if (error) return failure("Sign out failed", error);
-    return { success: true, redirectTo: "/login" };
+    // A full page load, so the next person on this computer can't see cached data.
+    window.location.replace("/login");
+    return { success: true };
   },
 
   check: async () => {
@@ -90,7 +97,10 @@ export const authProvider: AuthProvider = {
 
   onError: async (error) => {
     // 403 means signed in but not allowed, so only 401 ends the session.
-    if (error?.statusCode === 401) return { logout: true, redirectTo: "/login" };
+    if (error?.statusCode === 401) {
+      forgetCurrentUser();
+      return { logout: true, redirectTo: "/login" };
+    }
     return {};
   },
 

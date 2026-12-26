@@ -3,16 +3,20 @@ import { getCurrentUser } from "@/lib/auth-client";
 import { UserRole } from "@/types/index.types";
 
 const READ_ACTIONS = ["list", "show"];
+const ADMIN_RESOURCES = ["departments", "users"];
 
 /** Decides what the interface shows. The API enforces the same rules itself. */
 export const accessControlProvider: AccessControlProvider = {
   can: async ({ resource, action }) => {
-    if (READ_ACTIONS.includes(action)) return { can: true };
-
     const role = (await getCurrentUser())?.role;
     if (role === UserRole.ADMIN) return { can: true };
+
+    if (READ_ACTIONS.includes(action)) {
+      return { can: !ADMIN_RESOURCES.includes(resource ?? "") };
+    }
+    // The API only gives teachers their own classes. They archive instead of deleting.
     if (role === UserRole.TEACHER && resource === "classes") {
-      return { can: action === "create" };
+      return { can: action === "create" || action === "edit" };
     }
     return { can: false, reason: "You don't have permission to do that." };
   },
