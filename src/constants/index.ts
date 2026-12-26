@@ -1,4 +1,4 @@
-import { GraduationCap, School } from "lucide-react";
+import { GraduationCap, School, ShieldCheck } from "lucide-react";
 
 export const USER_ROLES = {
   STUDENT: "student",
@@ -17,35 +17,18 @@ export const ROLE_OPTIONS = [
     label: "Teacher",
     icon: School,
   },
+  {
+    value: USER_ROLES.ADMIN,
+    label: "Admin",
+    icon: ShieldCheck,
+  },
 ];
 
-export const DEPARTMENTS = [
-  "Computer Science",
-  "Mathematics",
-  "Physics",
-  "Chemistry",
-  "Biology",
-  "English",
-  "History",
-  "Geography",
-  "Economics",
-  "Business Administration",
-  "Engineering",
-  "Psychology",
-  "Sociology",
-  "Political Science",
-  "Philosophy",
-  "Education",
-  "Fine Arts",
-  "Music",
-  "Physical Education",
-  "Law",
-] as const;
-
-export const DEPARTMENT_OPT = DEPARTMENTS.map((dept) => ({
-  value: dept,
-  label: dept,
-}));
+export const CLASS_STATUS_OPTIONS = [
+  { value: "active", label: "Active" },
+  { value: "inactive", label: "Inactive" },
+  { value: "archived", label: "Archived" },
+];
 
 export const MAX_FILE_SIZE = 3 * 1024 * 1024; // 3MB in bytes
 export const ALLOWED_TYPES = [
@@ -55,16 +38,23 @@ export const ALLOWED_TYPES = [
   "image/webp",
 ];
 
-export const CLOUDINARY_UPLOAD_URL = import.meta.env.VITE_CLOUDINARY_UPLOAD_URL;
+export const MIN_PASSWORD_LENGTH = 8; // Better Auth's default minimum
+
 export const CLOUDINARY_CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
-export const BACKEND_BASE_URL = "http://localhost:8000/api/";
-
-export const BASE_URL = import.meta.env.VITE_API_URL;
-export const ACCESS_TOKEN_KEY = import.meta.env.VITE_ACCESS_TOKEN_KEY;
-export const REFRESH_TOKEN_KEY = import.meta.env.VITE_REFRESH_TOKEN_KEY;
-
-export const REFRESH_TOKEN_URL = `${BASE_URL}/refresh-token`;
-
 export const CLOUDINARY_UPLOAD_PRESET = import.meta.env
   .VITE_CLOUDINARY_UPLOAD_PRESET;
 
+export const API_ORIGIN = (
+  import.meta.env.VITE_API_URL || "http://localhost:8000"
+).replace(/\/+$/, "");
+export const BACKEND_BASE_URL = `${API_ORIGIN}/api/`;
+
+export const DAYS_OF_WEEK = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+] as const;

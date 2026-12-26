@@ -1,9 +1,12 @@
+import type { DAYS_OF_WEEK } from "@/constants";
+
 export type Subject = {
   id: number;
   name: string;
   code: string;
-  description: string;
-  department: string;
+  description: string | null;
+  departmentId: number;
+  department?: Department;
   createdAt?: string;
 };
 
@@ -78,13 +81,14 @@ export type User = {
   email: string;
   name: string;
   role: UserRole;
+  emailVerified: boolean;
   image?: string;
   imageCldPubId?: string;
   department?: string;
 };
 
 export type Schedule = {
-  day: string;
+  day: (typeof DAYS_OF_WEEK)[number];
   startTime: string;
   endTime: string;
 };
@@ -92,19 +96,22 @@ export type Schedule = {
 export type Department = {
   id: number;
   name: string;
-  description: string;
+  code: string;
+  description: string | null;
+  subjectCount?: number;
 };
 
 export type ClassDetails = {
   id: number;
   name: string;
   description: string;
-  status: "active" | "inactive";
+  status: "active" | "inactive" | "archived";
   capacity: number;
-  courseCode: string;
-  courseName: string;
-  bannerUrl?: string;
-  bannerCldPubId?: string;
+  studentCount: number;
+  subjectId: number;
+  teacherId: string;
+  bannerUrl?: string | null;
+  bannerCldPubId?: string | null;
   subject?: Subject;
   teacher?: User;
   department?: Department;

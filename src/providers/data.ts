@@ -1,87 +1,89 @@
-import { Pagination } from '@/components/ui/pagination';
-import { BACKEND_BASE_URL } from '@/constants'
-import { ListResponse } from '@/types/index.types';
-import { CreateResponse, HttpError } from '@refinedev/core';
-import { createDataProvider, CreateDataProviderOptions } from '@refinedev/rest'
+import { BACKEND_BASE_URL } from "@/constants";
+import type { GetOneResponse, ListResponse } from "@/types/index.types";
+import type { HttpError } from "@refinedev/core";
+import {
+  createDataProvider,
+  type CreateDataProviderOptions,
+} from "@refinedev/rest";
 
-const buidHttpError = async (response: Response): Promise<HttpError> => {
-  let message = 'Request faild'
+const buildHttpError = async (response: Response): Promise<HttpError> => {
+  let message = "Request failed";
 
   try {
     const payload = (await response.json()) as { message?: string };
     if (payload?.message) message = payload.message;
-  } catch (error) {
-
+  } catch {
+    // The body wasn't JSON, so keep the default message.
   }
 
-  return {
-    message ,
-    statusCode : response.status
-  }
-}
+  return { message, statusCode: response.status };
+};
 
+const mapRecord = async (response: Response) => {
+  const json = (await response.json()) as GetOneResponse;
+  return json.data ?? {};
+};
 
 const options: CreateDataProviderOptions = {
-
   getList: {
     getEndpoint: ({ resource }) => resource,
 
-    buildQueryParams: async ({ resource, pagination, filters }) => {
-      const page = pagination?.currentPage ?? 1;
-      const pageSize = pagination?.pageSize ?? 10
+    buildQueryParams: async ({ pagination, filters }) => {
+      const params: Record<string, string | number> = {
+        page: pagination?.currentPage ?? 1,
+        limit: pagination?.pageSize ?? 10,
+      };
 
-      const params: Record<string, string | number> = { page, limit: pageSize }
-
+      // Filter fields are named after the API's query parameters.
       filters?.forEach((filter) => {
-        const field = 'field' in filter ? filter.field : '';
-        const value = String(filter.value);
-
-
-        if (resource === 'subjects') {
-          if (field == 'department') params.department = value;
-          if (field == 'name' || field == 'code') params.search = value;
-
-
+        if ("field" in filter && filter.value != null && filter.value !== "") {
+          params[filter.field] = String(filter.value);
         }
-
       });
-      return params
 
+      return params;
     },
 
     mapResponse: async (response) => {
-      if (!response.ok) throw await buidHttpError(response);
-      const payload: ListResponse = await response.json()
+      if (!response.ok) throw await buildHttpError(response);
+      const payload = (await response.json()) as ListResponse;
       return payload.data ?? [];
     },
 
     getTotalCount: async (response) => {
-      if (!response.ok) throw await buidHttpError(response);
-
-      const payload: ListResponse = await response.json();
-
+      const payload = (await response.json()) as ListResponse;
       return payload.pagination?.total ?? payload.data?.length ?? 0;
-
-
-    }
+    },
   },
 
   create: {
     getEndpoint: ({ resource }) => resource,
-
     buildBodyParams: async ({ variables }) => variables,
+    mapResponse: mapRecord,
+    transformError: buildHttpError,
+  },
 
+  getOne: {
     mapResponse: async (response) => {
-      const json: CreateResponse = await response.json();
-      return json.data ?? {};
+      if (!response.ok) throw await buildHttpError(response);
+      return mapRecord(response);
     },
   },
 
-  
+  update: {
+    mapResponse: mapRecord,
+    transformError: buildHttpError,
+  },
 
-}
+  deleteOne: {
+    mapResponse: mapRecord,
+    transformError: buildHttpError,
+  },
+};
 
-
-const { dataProvider } = createDataProvider(BACKEND_BASE_URL, options);
+const { dataProvider } = createDataProvider(BACKEND_BASE_URL, options, {
+  // Sends the session cookie to the API.
+  credentials: "include",
+});
 
 export { dataProvider };
