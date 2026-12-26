@@ -24,11 +24,15 @@ import { CreateView } from "@/components/refine-ui/views/create-view";
 import { Breadcrumb } from "@/components/refine-ui/layout/breadcrumb";
 
 import { Textarea } from "@/components/ui/textarea";
-import { useBack, useList } from "@refinedev/core";
-import { Loader2 } from "lucide-react";
+import { useBack, useGetIdentity, useList } from "@refinedev/core";
+import { useEffect } from "react";
+import { useFieldArray } from "react-hook-form";
+import { Loader2, Plus, Trash2 } from "lucide-react";
 import { classSchema } from "@/lib/schema";
 import UploadWidget from "@/components/upload-widget";
-import { Subject, User } from "@/types/index.types";
+import { DAYS_OF_WEEK } from "@/constants";
+import type { Identity } from "@/lib/auth-client";
+import { Subject, User, UserRole } from "@/types/index.types";
 import z from "zod";
 
 const ClassesCreate = () => {
@@ -41,7 +45,10 @@ const ClassesCreate = () => {
       action: "create",
     },
     defaultValues: {
+      name: "",
+      description: "",
       status: "active",
+      schedules: [],
     },
   });
 
@@ -53,6 +60,23 @@ const ClassesCreate = () => {
   } = form;
 
   const bannerPublicId = form.watch("bannerCldPubId");
+
+  const {
+    fields: schedules,
+    append: addSchedule,
+    remove: removeSchedule,
+  } = useFieldArray({ control, name: "schedules" });
+
+  // Teachers always create classes for themselves; admins pick a teacher.
+  const { data: identity } = useGetIdentity<Identity>();
+  const isAdmin = identity?.role === UserRole.ADMIN;
+  const ownTeacherId =
+    identity?.role === UserRole.TEACHER ? identity.id : undefined;
+  const { setValue } = form;
+
+  useEffect(() => {
+    if (ownTeacherId) setValue("teacherId", ownTeacherId);
+  }, [ownTeacherId, setValue]);
 
   const onSubmit = async (values: z.infer<typeof classSchema>) => {
     try {
@@ -83,6 +107,7 @@ const ClassesCreate = () => {
     pagination: {
       pageSize: 100,
     },
+    queryOptions: { enabled: isAdmin },
   });
 
   const teachers = teachersQuery.data?.data || [];
@@ -217,36 +242,38 @@ const ClassesCreate = () => {
                     )}
                   />
 
-                  <FormField
-                    control={control}
-                    name="teacherId"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>
-                          Teacher <span className="text-orange-600">*</span>
-                        </FormLabel>
-                        <Select
-                          onValueChange={field.onChange}
-                          value={field.value?.toString()}
-                          disabled={teachersLoading}
-                        >
-                          <FormControl>
-                            <SelectTrigger className="w-full">
-                              <SelectValue placeholder="Select a teacher" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {teachers.map((teacher) => (
-                              <SelectItem key={teacher.id} value={teacher.id}>
-                                {teacher.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  {isAdmin && (
+                    <FormField
+                      control={control}
+                      name="teacherId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>
+                            Teacher <span className="text-orange-600">*</span>
+                          </FormLabel>
+                          <Select
+                            onValueChange={field.onChange}
+                            value={field.value?.toString()}
+                            disabled={teachersLoading}
+                          >
+                            <FormControl>
+                              <SelectTrigger className="w-full">
+                                <SelectValue placeholder="Select a teacher" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {teachers.map((teacher) => (
+                                <SelectItem key={teacher.id} value={teacher.id}>
+                                  {teacher.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
                 </div>
 
                 <div className="grid sm:grid-cols-2 gap-4">
@@ -325,9 +352,111 @@ const ClassesCreate = () => {
                   )}
                 />
 
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <FormLabel>Weekly schedule</FormLabel>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        addSchedule({
+                          day: "Monday",
+                          startTime: "09:00",
+                          endTime: "10:00",
+                        })
+                      }
+                    >
+                      <Plus className="size-4" /> Add time
+                    </Button>
+                  </div>
+
+                  {schedules.map((schedule, index) => (
+                    <div
+                      key={schedule.id}
+                      className="grid grid-cols-[1fr_1fr_auto] items-start gap-2 sm:grid-cols-[2fr_1fr_1fr_auto]"
+                    >
+                      <FormField
+                        control={control}
+                        name={`schedules.${index}.day`}
+                        render={({ field }) => (
+                          <FormItem className="col-span-3 sm:col-span-1">
+                            <Select
+                              onValueChange={field.onChange}
+                              value={field.value}
+                            >
+                              <FormControl>
+                                <SelectTrigger
+                                  className="w-full"
+                                  aria-label="Day"
+                                >
+                                  <SelectValue />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {DAYS_OF_WEEK.map((day) => (
+                                  <SelectItem key={day} value={day}>
+                                    {day}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={control}
+                        name={`schedules.${index}.startTime`}
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <Input
+                                type="time"
+                                aria-label="Start time"
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={control}
+                        name={`schedules.${index}.endTime`}
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <Input
+                                type="time"
+                                aria-label="End time"
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Remove time"
+                        onClick={() => removeSchedule(index)}
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+
                 <Separator />
 
-                <Button type="submit" size="lg" className="w-full">
+                <Button
+                  type="submit"
+                  size="lg"
+                  className="w-full"
+                  disabled={isSubmitting}
+                >
                   {isSubmitting ? (
                     <div className="flex gap-1">
                       <span>Creating Class...</span>

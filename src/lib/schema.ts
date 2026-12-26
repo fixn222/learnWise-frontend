@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { DAYS_OF_WEEK } from "@/constants";
 
 export const facultySchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
@@ -22,11 +23,16 @@ export const subjectSchema = z.object({
     .min(2, "Subject department must be at least 2 characters"),
 });
 
-const scheduleSchema = z.object({
-  day: z.string().min(1, "Day is required"),
-  startTime: z.string().min(1, "Start time is required"),
-  endTime: z.string().min(1, "End time is required"),
-});
+const scheduleSchema = z
+  .object({
+    day: z.enum(DAYS_OF_WEEK),
+    startTime: z.string().min(1, "Start time is required"),
+    endTime: z.string().min(1, "End time is required"),
+  })
+  .refine((s) => !s.startTime || !s.endTime || s.startTime < s.endTime, {
+    path: ["endTime"],
+    message: "Must be after the start time",
+  });
 
 export const classSchema = z.object({
   name: z

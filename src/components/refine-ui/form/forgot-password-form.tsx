@@ -23,7 +23,7 @@ export const ForgotPasswordForm = () => {
 
   const { title } = useRefineOptions();
 
-  const { mutate: forgotPassword } = useForgotPassword();
+  const { mutate: forgotPassword, isPending } = useForgotPassword();
 
   const handleForgotPassword = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -70,7 +70,7 @@ export const ForgotPasswordForm = () => {
           <CardDescription
             className={cn("text-muted-foreground", "font-medium")}
           >
-            Enter your email to change your password.
+            Enter your email and we'll send you a reset link.
           </CardDescription>
         </CardHeader>
 
@@ -90,6 +90,7 @@ export const ForgotPasswordForm = () => {
                 />
                 <Button
                   type="submit"
+                  disabled={isPending}
                   className={cn(
                     "bg-blue-600",
                     "hover:bg-blue-700",

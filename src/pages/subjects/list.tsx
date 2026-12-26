@@ -107,7 +107,7 @@ const SubjectsList = () => {
                                     All department
                                 </SelectItem>
                                 {DEPARTMENT_OPT.map((dept) => (
-                                    <SelectItem value={dept.value}  >
+                                    <SelectItem key={dept.value} value={dept.value}>
                                         {dept.label}
                                     </SelectItem>
                                 ))}
