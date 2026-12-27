@@ -4,17 +4,17 @@ import {
   ArrowRight,
   CheckCircle2,
   ExternalLink,
-  FileText,
   Pencil,
 } from "lucide-react";
 import { Link, useParams } from "react-router";
+import { FileList } from "@/components/files";
 import { RecordLoader } from "@/components/form-page";
+import { ClassLink, RichText, SectionCard } from "@/components/section-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useRefresh } from "@/hooks/use-refresh";
 import type { Identity } from "@/lib/auth-client";
-import { formatFileSize, lessonFileUrl } from "@/lib/lesson-files";
 import {
   UserRole,
   type ClassContent,
@@ -111,12 +111,7 @@ const LessonPage = ({ lesson }: { lesson: LessonDetails }) => {
 
   return (
     <article className="mx-auto w-full max-w-3xl space-y-6 pb-8">
-      <Link
-        to={`/classes/show/${lesson.class.id}`}
-        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" /> {lesson.class.name}
-      </Link>
+      <ClassLink {...lesson.class} />
 
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
@@ -148,39 +143,12 @@ const LessonPage = ({ lesson }: { lesson: LessonDetails }) => {
         />
       )}
 
-      {lesson.content && (
-        <div
-          className="lesson-content"
-          // Safe to show: the API removes everything except basic formatting when saving.
-          dangerouslySetInnerHTML={{ __html: lesson.content }}
-        />
-      )}
+      <RichText html={lesson.content} />
 
       {lesson.files.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Files</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="space-y-2">
-              {lesson.files.map((file) => (
-                <li key={file.id}>
-                  <a
-                    href={lessonFileUrl(file.id)}
-                    target="_blank"
-                    rel="noopener"
-                    className="inline-flex items-center gap-2 underline-offset-4 hover:underline"
-                  >
-                    <FileText className="size-4 shrink-0" /> {file.name}
-                    <span className="text-sm text-muted-foreground">
-                      {formatFileSize(file.size)}
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
+        <SectionCard title="Files">
+          <FileList files={lesson.files} resource="files" />
+        </SectionCard>
       )}
 
       {lesson.links.length > 0 && (

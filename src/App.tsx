@@ -17,7 +17,7 @@ import { dataProvider } from "./providers/data.ts";
 import { authProvider } from "./providers/auth.ts";
 import { accessControlProvider } from "./providers/access-control.ts";
 import DashBoard from "./pages/DashBoard.tsx";
-import { BookOpen, Building2, GraduationCap, Home, Users } from "lucide-react";
+import { BookOpen, Building2, CircleHelp, GraduationCap, Home, Users } from "lucide-react";
 import { Layout } from "./components/refine-ui/layout/layout";
 import SubjectsList from "./pages/subjects/list.tsx";
 import { SubjectCreate, SubjectEdit } from "./pages/subjects/form.tsx";
@@ -30,6 +30,10 @@ import UsersList from "./pages/users/list.tsx";
 import { UserCreate, UserEdit } from "./pages/users/form.tsx";
 import ClassesList from "./pages/classes/list.tsx";
 import LessonShow from "./pages/lessons/show.tsx";
+import AssignmentShow from "./pages/assignments/show.tsx";
+import QuizShow from "./pages/quizzes/show.tsx";
+import AttemptShow from "./pages/quizzes/attempt.tsx";
+import QuestionBank from "./pages/questions/list.tsx";
 import ClassShow from "./pages/classes/show.tsx";
 import { ClassCreate, ClassEdit } from "./pages/classes/form.tsx";
 import ResetPassword from "./pages/auth/reset-password.tsx";
@@ -45,8 +49,6 @@ const retry = (failures: number, error: unknown) => {
   return !(status >= 400 && status < 500) && failures < 3;
 };
 
-const LessonEdit = lazy(() => import("./pages/lessons/edit.tsx"));
-
 const guard = (resource: string, action: string, page: React.ReactNode) => (
   <CanAccess
     resource={resource}
@@ -56,6 +58,14 @@ const guard = (resource: string, action: string, page: React.ReactNode) => (
     {page}
   </CanAccess>
 );
+
+// The text editor is large, so these pages only load when needed.
+const LessonEdit = lazy(() => import("./pages/lessons/edit.tsx"));
+const AssignmentEdit = lazy(() => import("./pages/assignments/edit.tsx"));
+const QuizEdit = lazy(() => import("./pages/quizzes/edit.tsx"));
+
+const editor = (page: React.ReactNode) =>
+  guard("classes", "edit", <Suspense fallback={<p>Loading...</p>}>{page}</Suspense>);
 
 /**
  * Main application component that configures providers, resources, theming, devtools, and routing for the app.
@@ -115,6 +125,11 @@ function App() {
                   edit: "/classes/edit/:id",
                   show: "/classes/show/:id",
                   meta: { label: "Classes", icon: <GraduationCap /> },
+                },
+                {
+                  name: "questions",
+                  list: "/question-bank",
+                  meta: { label: "Question bank", icon: <CircleHelp /> },
                 },
                 {
                   name: "users",
@@ -182,16 +197,18 @@ function App() {
                     <Route path="show/:id" element={<ClassShow />} />
                   </Route>
                   <Route path="lessons/:id" element={<LessonShow />} />
+                  <Route path="lessons/:id/edit" element={editor(<LessonEdit />)} />
+                  <Route path="assignments/:id" element={<AssignmentShow />} />
                   <Route
-                    path="lessons/:id/edit"
-                    element={guard(
-                      "classes",
-                      "edit",
-                      // The text editor is large, so it only loads when needed.
-                      <Suspense fallback={<p>Loading...</p>}>
-                        <LessonEdit />
-                      </Suspense>
-                    )}
+                    path="assignments/:id/edit"
+                    element={editor(<AssignmentEdit />)}
+                  />
+                  <Route path="quizzes/:id" element={<QuizShow />} />
+                  <Route path="quizzes/:id/edit" element={editor(<QuizEdit />)} />
+                  <Route path="attempts/:id" element={<AttemptShow />} />
+                  <Route
+                    path="question-bank"
+                    element={guard("questions", "list", <QuestionBank />)}
                   />
                   <Route path="users">
                     <Route

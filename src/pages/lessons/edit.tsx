@@ -1,16 +1,15 @@
-import { useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useDelete, useNotification, type HttpError } from "@refinedev/core";
+import type { HttpError } from "@refinedev/core";
 import { useForm } from "@refinedev/react-hook-form";
-import { ArrowLeft, Loader2, Plus, Trash2, Upload } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useFieldArray } from "react-hook-form";
 import { Link, useParams } from "react-router";
 import type { z } from "zod";
-import { ConfirmButton } from "@/components/confirm-button";
+import { FileManager } from "@/components/files";
 import { RecordLoader, SubmitButton } from "@/components/form-page";
 import { RichTextEditor } from "@/components/rich-text-editor";
+import { ClassLink, SectionCard } from "@/components/section-card";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Form,
   FormControl,
@@ -29,121 +28,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useRefresh } from "@/hooks/use-refresh";
-import {
-  formatFileSize,
-  LESSON_FILE_TYPES,
-  lessonFileUrl,
-  uploadLessonFile,
-} from "@/lib/lesson-files";
 import { lessonSchema } from "@/lib/schema";
 import type { LessonDetails } from "@/types/index.types";
 
 type Values = z.infer<typeof lessonSchema>;
-
-/** Files save as soon as they're added or removed, separately from the form. */
-const LessonFiles = ({ lesson }: { lesson: LessonDetails }) => {
-  const input = useRef<HTMLInputElement>(null);
-  const [isUploading, setIsUploading] = useState(false);
-  const { open } = useNotification();
-  const refresh = useRefresh();
-  const { mutate: remove } = useDelete();
-
-  const handleFiles = async (files: File[]) => {
-    setIsUploading(true);
-    for (const file of files) {
-      try {
-        await uploadLessonFile(lesson.id, file);
-      } catch (error) {
-        open?.({
-          type: "error",
-          message: `${file.name} wasn't uploaded`,
-          description: (error as Error).message,
-        });
-      }
-    }
-    setIsUploading(false);
-    refresh();
-  };
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Files</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <p className="text-sm text-muted-foreground">
-          PDF, images, Word, PowerPoint, Excel, text or zip, up to 10 MB each.
-          Files are saved straight away.
-        </p>
-        {lesson.files.length > 0 && (
-          <ul className="divide-y">
-            {lesson.files.map((file) => (
-              <li
-                key={file.id}
-                className="flex items-center justify-between gap-2 py-2"
-              >
-                <a
-                  href={lessonFileUrl(file.id)}
-                  target="_blank"
-                  rel="noopener"
-                  className="min-w-0 truncate underline-offset-4 hover:underline"
-                >
-                  {file.name}{" "}
-                  <span className="text-sm text-muted-foreground">
-                    {formatFileSize(file.size)}
-                  </span>
-                </a>
-                <ConfirmButton
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Remove ${file.name}`}
-                  title={`Remove ${file.name}?`}
-                  description="Students won't be able to open it any more."
-                  confirmLabel="Remove file"
-                  onConfirm={() =>
-                    remove(
-                      {
-                        resource: "files",
-                        id: file.id,
-                        successNotification: false,
-                      },
-                      { onSuccess: refresh }
-                    )
-                  }
-                >
-                  <Trash2 />
-                </ConfirmButton>
-              </li>
-            ))}
-          </ul>
-        )}
-        <input
-          ref={input}
-          type="file"
-          multiple
-          hidden
-          accept={LESSON_FILE_TYPES}
-          aria-label="Choose files"
-          onChange={(e) => {
-            const files = Array.from(e.target.files ?? []);
-            // Lets the same file be chosen again after an error.
-            e.target.value = "";
-            if (files.length > 0) handleFiles(files);
-          }}
-        />
-        <Button
-          type="button"
-          variant="outline"
-          disabled={isUploading}
-          onClick={() => input.current?.click()}
-        >
-          {isUploading ? <Loader2 className="animate-spin" /> : <Upload />}
-          {isUploading ? "Uploading..." : "Add files"}
-        </Button>
-      </CardContent>
-    </Card>
-  );
-};
 
 const LessonForm = ({ lesson }: { lesson: LessonDetails }) => {
   const refresh = useRefresh();
@@ -173,12 +61,7 @@ const LessonForm = ({ lesson }: { lesson: LessonDetails }) => {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 pb-8">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link
-          to={`/classes/show/${lesson.class.id}`}
-          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="size-4" /> {lesson.class.name}
-        </Link>
+        <ClassLink {...lesson.class} />
         <Button variant="outline" size="sm" asChild>
           <Link to={`/lessons/${lesson.id}`}>View lesson</Link>
         </Button>
@@ -336,7 +219,13 @@ const LessonForm = ({ lesson }: { lesson: LessonDetails }) => {
         </form>
       </Form>
 
-      <LessonFiles lesson={lesson} />
+      <SectionCard title="Files">
+        <FileManager
+          files={lesson.files}
+          resource="files"
+          uploadPath={`lessons/${lesson.id}/files`}
+        />
+      </SectionCard>
     </div>
   );
 };

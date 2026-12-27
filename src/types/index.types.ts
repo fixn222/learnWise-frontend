@@ -104,7 +104,7 @@ export type ModuleSummary = {
 
 export type ClassContent = { id: number; modules: ModuleSummary[] };
 
-export type LessonFile = { id: number; name: string; size: number };
+export type StoredFile = { id: number; name: string; size: number };
 
 export type LessonDetails = {
   id: number;
@@ -115,7 +115,7 @@ export type LessonDetails = {
   videoEmbedUrl: string | null;
   links: { title: string; url: string }[];
   status: "draft" | "published";
-  files: LessonFile[];
+  files: StoredFile[];
   module: { id: number; title: string };
   class: { id: number; name: string };
   completed: boolean;
@@ -124,3 +124,162 @@ export type LessonDetails = {
 export type EnrolledStudent = Pick<User, "id" | "name" | "email"> & {
   completedCount: number;
 };
+
+export type Work = {
+  /** Unique across assignments and quizzes, unlike the id. */
+  key: string;
+  kind: "assignment" | "quiz";
+  id: number;
+  title: string;
+  points: number;
+  dueAt: string | null;
+};
+
+export type Grade = {
+  status: "todo" | "missing" | "submitted" | "graded";
+  score: number | null;
+  late: boolean;
+};
+
+export type StudentWork = Work & Grade;
+
+export type StaffWork = Omit<Work, "points"> & {
+  points: number | null;
+  draft: boolean;
+  handedIn: number;
+  toMark: number;
+};
+
+export type ClassGrades = {
+  id: number;
+  work: Work[];
+  students: {
+    id: string;
+    name: string;
+    email: string;
+    average: number | null;
+    /** By the key of the work. */
+    grades: Record<string, Grade>;
+  }[];
+};
+
+export type AssignmentDetails = {
+  id: number;
+  title: string;
+  /** HTML, already cleaned by the API. */
+  instructions: string;
+  points: number;
+  dueAt: string | null;
+  status: "draft" | "published";
+  files: StoredFile[];
+  class: { id: number; name: string };
+  /** Only for students. Null until they save something. */
+  submission?: {
+    content: string;
+    submittedAt: string | null;
+    grade: number | null;
+    feedback: string;
+    late: boolean;
+    files: StoredFile[];
+  } | null;
+};
+
+/** One student's row on the teacher's grading page. */
+export type StudentSubmission = {
+  id: string;
+  name: string;
+  email: string;
+  submittedAt: string | null;
+  late: boolean;
+  content: string;
+  grade: number | null;
+  feedback: string;
+  files: StoredFile[];
+};
+
+export type QuestionType = "multiple_choice" | "true_false" | "short_answer";
+
+export type Question = {
+  id: number;
+  type: QuestionType;
+  prompt: string;
+  points: number;
+  options: string[];
+  /** Position in options. Null for short answers. */
+  correctOption: number | null;
+  sampleAnswer: string | null;
+};
+
+export type AttemptSummary = {
+  id: number;
+  number: number;
+  startedAt: string;
+  submittedAt: string | null;
+  score: number;
+  points: number;
+  /** Short answers the teacher still has to mark. */
+  toMark: number;
+};
+
+export type QuizDetails = {
+  id: number;
+  title: string;
+  instructions: string;
+  timeLimitMinutes: number | null;
+  maxAttempts: number | null;
+  closesAt: string | null;
+  closed: boolean;
+  shuffle: boolean;
+  status: "draft" | "published";
+  class: { id: number; name: string };
+  // Only for staff
+  questions?: Question[];
+  attemptCount?: number;
+  // Only for students
+  questionCount?: number;
+  points?: number;
+  attempts?: AttemptSummary[];
+  currentAttemptId?: number | null;
+  canStart?: boolean;
+};
+
+/** One attempt on the teacher's results page. */
+export type StudentAttempt = AttemptSummary & {
+  finished: boolean;
+  student: { id: string; name: string; email: string };
+};
+
+type AttemptBase = {
+  id: number;
+  number: number;
+  startedAt: string;
+  quiz: { id: number; title: string; instructions: string; classId: number };
+};
+
+export type OpenAttempt = AttemptBase & {
+  finished: false;
+  secondsLeft: number | null;
+  questions: (Pick<Question, "id" | "type" | "prompt" | "points" | "options"> & {
+    choice: number | null;
+    text: string | null;
+  })[];
+};
+
+export type FinishedAttempt = AttemptBase & {
+  finished: true;
+  submittedAt: string;
+  score: number;
+  points: number;
+  toMark: number;
+  student: { id: string; name: string };
+  showAnswers: boolean;
+  /** Empty when the answers can't be shown yet. */
+  questions: (Question & {
+    choice: number | null;
+    text: string | null;
+    awarded: number;
+    needsMarking: boolean;
+  })[];
+};
+
+export type Attempt = OpenAttempt | FinishedAttempt;

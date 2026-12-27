@@ -1,7 +1,5 @@
 import { useCreate, useDelete, useOne, useUpdate } from "@refinedev/core";
 import {
-  ArrowDown,
-  ArrowUp,
   CheckCircle2,
   Circle,
   Pencil,
@@ -10,12 +8,14 @@ import {
 } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { ConfirmButton } from "@/components/confirm-button";
+import { MoveButtons } from "@/components/move-buttons";
 import { ProgressBar } from "@/components/progress-bar";
 import { TitleDialog } from "@/components/title-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useRefresh } from "@/hooks/use-refresh";
+import { useReorder } from "@/hooks/use-reorder";
 import type {
   ClassContent,
   LessonSummary,
@@ -24,67 +24,6 @@ import type {
 
 const useContent = (classId: number) =>
   useOne<ClassContent>({ resource: `classes/${classId}`, id: "content" });
-
-const moved = <T,>(items: T[], from: number, to: number) => {
-  const next = [...items];
-  next.splice(to, 0, ...next.splice(from, 1));
-  return next;
-};
-
-/** Saves a new order for modules or lessons. */
-const useReorder = () => {
-  const refresh = useRefresh();
-  const { mutate, mutation } = useUpdate();
-
-  return {
-    isPending: mutation.isPending,
-    reorder: (resource: string, items: { id: number }[], from: number, to: number) =>
-      mutate(
-        {
-          resource,
-          id: "order",
-          values: { ids: moved(items, from, to).map((item) => item.id) },
-          meta: { method: "put" },
-          successNotification: false,
-        },
-        // Also after an error: it usually means the list on screen is out of date.
-        { onSettled: refresh }
-      ),
-  };
-};
-
-type MoveButtonsProps = {
-  name: string;
-  index: number;
-  count: number;
-  disabled: boolean;
-  onMove: (to: number) => void;
-};
-
-const MoveButtons = ({ name, index, count, disabled, onMove }: MoveButtonsProps) => (
-  <>
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon"
-      aria-label={`Move ${name} up`}
-      disabled={disabled || index === 0}
-      onClick={() => onMove(index - 1)}
-    >
-      <ArrowUp />
-    </Button>
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon"
-      aria-label={`Move ${name} down`}
-      disabled={disabled || index === count - 1}
-      onClick={() => onMove(index + 1)}
-    >
-      <ArrowDown />
-    </Button>
-  </>
-);
 
 const StaffLesson = ({
   lesson,

@@ -9,7 +9,7 @@ import {
 import { useTable } from "@refinedev/react-table";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Copy, RefreshCw } from "lucide-react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { ConfirmButton } from "@/components/confirm-button";
 import { RecordLoader } from "@/components/form-page";
 import { SearchInput } from "@/components/list-toolbar";
@@ -22,6 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DAYS_OF_WEEK } from "@/constants";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Identity } from "@/lib/auth-client";
 import {
   UserRole,
@@ -29,6 +30,8 @@ import {
   type EnrolledStudent,
   type Schedule,
 } from "@/types/index.types";
+import { StaffCoursework, StudentCoursework } from "./coursework";
+import { Gradebook, MyGrades } from "./gradebook";
 import { StaffLessons, StudentLessons } from "./lessons-section";
 
 const WeeklySchedule = ({ schedules }: { schedules: Schedule[] }) => {
@@ -268,7 +271,7 @@ const DeleteClassButton = ({ record }: { record: ClassDetails }) => {
       variant="destructive"
       disabled={mutation.isPending}
       title={`Delete ${record.name}?`}
-      description="This removes the class, its lessons and files, and everyone's enrollment for good. To keep its records, edit it and set the status to Archived."
+      description="This removes the class, its lessons, assignments, quizzes and grades, and everyone's enrollment for good. To keep its records, edit it and set the status to Archived."
       confirmLabel="Delete class"
       onConfirm={() =>
         deleteClass(
@@ -279,6 +282,61 @@ const DeleteClassButton = ({ record }: { record: ClassDetails }) => {
     >
       Delete
     </ConfirmButton>
+  );
+};
+
+const ClassTabs = ({
+  record,
+  isStudent,
+}: {
+  record: ClassDetails;
+  isStudent: boolean;
+}) => {
+  // In the address, so links and the back button return to the same tab.
+  const [params, setParams] = useSearchParams();
+  const tabs = {
+    lessons: "Lessons",
+    work: "Assignments and quizzes",
+    grades: "Grades",
+    ...(isStudent ? {} : { students: "Students" }),
+  };
+  const requested = params.get("tab") ?? "";
+  const { id } = record;
+
+  return (
+    <Tabs
+      value={requested in tabs ? requested : "lessons"}
+      onValueChange={(tab) => setParams({ tab }, { replace: true })}
+      className="gap-4"
+    >
+      <div className="overflow-x-auto">
+        <TabsList>
+          {Object.entries(tabs).map(([value, label]) => (
+            <TabsTrigger key={value} value={value} className="px-3">
+              {label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </div>
+      <TabsContent value="lessons">
+        {isStudent ? <StudentLessons classId={id} /> : <StaffLessons classId={id} />}
+      </TabsContent>
+      <TabsContent value="work">
+        {isStudent ? (
+          <StudentCoursework classId={id} />
+        ) : (
+          <StaffCoursework classId={id} />
+        )}
+      </TabsContent>
+      <TabsContent value="grades">
+        {isStudent ? <MyGrades classId={id} /> : <Gradebook classId={id} />}
+      </TabsContent>
+      {!isStudent && (
+        <TabsContent value="students">
+          <Roster classId={id} lessonCount={record.lessonCount} />
+        </TabsContent>
+      )}
+    </Tabs>
   );
 };
 
@@ -362,13 +420,7 @@ const ClassPage = ({ record }: { record: ClassDetails }) => {
         </div>
       </div>
 
-      {isStudent && <StudentLessons classId={record.id} />}
-      {identity && !isStudent && (
-        <>
-          <StaffLessons classId={record.id} />
-          <Roster classId={record.id} lessonCount={record.lessonCount} />
-        </>
-      )}
+      {identity && <ClassTabs record={record} isStudent={isStudent} />}
     </ShowView>
   );
 };
