@@ -8,6 +8,7 @@ import {
   ListIntro,
   SearchInput,
 } from "@/components/list-toolbar";
+import { ProgressBar } from "@/components/progress-bar";
 import { CreateButton } from "@/components/refine-ui/buttons/create";
 import { DataTable } from "@/components/refine-ui/data-table/data-table";
 import { Breadcrumb } from "@/components/refine-ui/layout/breadcrumb";
@@ -32,6 +33,7 @@ const ClassesList = () => {
   const [status, setStatus] = useState("");
   const { data: identity } = useGetIdentity<Identity>();
   const canManage = useCanManage("classes");
+  const isStudent = identity?.role === UserRole.STUDENT;
 
   const table = useTable<ClassDetails>({
     columns: useMemo<ColumnDef<ClassDetails>[]>(() => {
@@ -59,6 +61,17 @@ const ClassesList = () => {
             `${row.original.studentCount} / ${row.original.capacity}`,
         },
         {
+          id: "progress",
+          header: "Progress",
+          size: 180,
+          cell: ({ row }) => (
+            <ProgressBar
+              completed={row.original.completedCount ?? 0}
+              total={row.original.lessonCount}
+            />
+          ),
+        },
+        {
           accessorKey: "status",
           header: "Status",
           size: 100,
@@ -72,6 +85,8 @@ const ClassesList = () => {
           ),
         },
       ];
+      // Only students have progress of their own.
+      if (!isStudent) columns.splice(4, 1);
       if (canManage) {
         columns.push({
           id: "actions",
@@ -83,7 +98,7 @@ const ClassesList = () => {
         });
       }
       return columns;
-    }, [canManage]),
+    }, [canManage, isStudent]),
     refineCoreProps: {
       resource: "classes",
       pagination: { pageSize: 10, mode: "server" },
@@ -123,7 +138,7 @@ const ClassesList = () => {
             }}
           />
           <CreateButton />
-          {identity?.role === UserRole.STUDENT && <JoinClassDialog />}
+          {isStudent && <JoinClassDialog />}
         </div>
       </ListIntro>
       <DataTable table={table} />

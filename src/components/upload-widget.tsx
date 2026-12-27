@@ -1,122 +1,98 @@
-import { CLOUDINARY_CLOUD_NAME, CLOUDINARY_UPLOAD_PRESET } from "@/constants";
-import type { UploadWidgetProps, UploadWidgetValue } from "@/types/index.types";
+import { useRef, useState } from "react";
+import { Loader2, UploadCloud } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { UploadCloud } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { uploadFile } from "@/lib/upload";
 
+type UploadWidgetProps = {
+  /** Address of the current image. */
+  value?: string | null;
+  onChange: (url: string | null) => void;
+  onUploadingChange?: (isUploading: boolean) => void;
+};
+
+/** Picks and uploads a class banner. */
 const UploadWidget = ({
-  value = null,
+  value,
   onChange,
-  disabled = false,
+  onUploadingChange,
 }: UploadWidgetProps) => {
-  const [preview, setPreview] = useState<UploadWidgetValue | null>(value);
-  const widgetRef = useRef<CloudinaryWidget | null>(null);
-  const onChangeRef = useRef(onChange);
-  
- 
-  useEffect(() => {
-    onChangeRef.current = onChange;
-  }, [onChange])
+  const input = useRef<HTMLInputElement>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [error, setError] = useState("");
 
-  const isConfigured = Boolean(CLOUDINARY_CLOUD_NAME && CLOUDINARY_UPLOAD_PRESET);
-
-  useEffect(() => {
-    if (!isConfigured) return;
-    if (typeof window === "undefined") return;
-
-    const initializeWidget = () => {
-      if (!window.cloudinary || widgetRef.current) return false;
-
-      widgetRef.current = window.cloudinary.createUploadWidget(
-        {
-          cloudName: CLOUDINARY_CLOUD_NAME,
-          uploadPreset: CLOUDINARY_UPLOAD_PRESET,
-          multiple: false,
-          folder: "uploads",
-          maxFileSize: 5_000_000,
-          clientAllowedFormats: ["png", "jpg", "jpeg"],
-        },
-        (error, result) => {
-          if (!error && result.event === "success") {
-            const payload: UploadWidgetValue = {
-              url: result.info.secure_url,
-              publicId: result.info.public_id,
-            };
-
-            setPreview(payload);
-            onChangeRef.current?.(payload);
-          }
-        }
+  const upload = async (file: File) => {
+    setError("");
+    setIsUploading(true);
+    onUploadingChange?.(true);
+    try {
+      const { url } = await uploadFile<{ url: string }>(
+        "classes/banner",
+        file,
+        5 * 1024 * 1024
       );
-
-      return true;
-    };
-
-    if (initializeWidget()) return;
-
-    const intervalId = window.setInterval(() => {
-      if (initializeWidget()) {
-        window.clearInterval(intervalId);
-      }
-    }, 500);
-
-    return () => window.clearInterval(intervalId);
-  }, [isConfigured]);
-
-
-  const openWidget = () => {
-    if (!disabled) {widgetRef.current?.open();}
+      onChange(url);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setIsUploading(false);
+      onUploadingChange?.(false);
+    }
   };
 
-  if (!isConfigured) {
+  if (value) {
     return (
-      <p className="text-sm text-muted-foreground">
-        Image uploads aren't set up. Add the VITE_CLOUDINARY_* values from
-        .env.example to your .env file.
-      </p>
+      <div className="upload-preview">
+        <img src={value} alt="Uploaded preview" />
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => onChange(null)}
+        >
+          Remove
+        </Button>
+      </div>
     );
   }
 
   return (
     <div className="space-y-2">
-      {preview ? (
-        <div className="upload-preview">
-          <img src={preview.url} alt="Uploaded preview" />
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            disabled={disabled}
-            onClick={() => {
-              setPreview(null);
-              onChange?.(null);
-            }}
-          >
-            Remove
-          </Button>
-        </div>
-      ) : (
-        <div className="upload-dropzone" role="button" tabIndex={0}
-
-          onClick={openWidget} onKeyDown={(event) => {
-            if (event.key == 'Enter') {
-              event.preventDefault();
-              openWidget();
-
-            }
-          }}
-        >
-          <div className="upload-prompt">
+      <input
+        ref={input}
+        type="file"
+        hidden
+        accept=".png,.jpg,.jpeg,.webp"
+        aria-label="Choose a banner image"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          // Lets the same file be chosen again after an error.
+          e.target.value = "";
+          if (file) upload(file);
+        }}
+      />
+      <button
+        type="button"
+        className="upload-dropzone"
+        disabled={isUploading}
+        onClick={() => input.current?.click()}
+      >
+        <span className="upload-prompt">
+          {isUploading ? (
+            <Loader2 className="icon animate-spin" />
+          ) : (
             <UploadCloud className="icon" />
-            <p>Click to upload photo</p>
-            <p>PNG , JPG up to 5MB</p>
-          </div>
-
-        </div>
+          )}
+          <span>{isUploading ? "Uploading..." : "Click to upload photo"}</span>
+          <span>PNG, JPG or WebP up to 5 MB</span>
+        </span>
+      </button>
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
       )}
     </div>
   );
 };
 
 export default UploadWidget;
-

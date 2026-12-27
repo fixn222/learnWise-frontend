@@ -40,10 +40,6 @@ export const ALLOWED_TYPES = [
 
 export const MIN_PASSWORD_LENGTH = 8; // Better Auth's default minimum
 
-export const CLOUDINARY_CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
-export const CLOUDINARY_UPLOAD_PRESET = import.meta.env
-  .VITE_CLOUDINARY_UPLOAD_PRESET;
-
 export const API_ORIGIN = (
   import.meta.env.VITE_API_URL || "http://localhost:8000"
 ).replace(/\/+$/, "");
