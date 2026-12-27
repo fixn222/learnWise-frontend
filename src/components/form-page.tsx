@@ -3,6 +3,7 @@ import {
   useBack,
   useOne,
   useResourceParams,
+  type BaseKey,
   type BaseRecord,
   type HttpError,
 } from "@refinedev/core";
@@ -37,25 +38,45 @@ export const FormPage = ({ title, description, children }: FormPageProps) => {
   );
 };
 
-type SubmitButtonProps = { isSubmitting: boolean; label: string };
+type SubmitButtonProps = {
+  isSubmitting: boolean;
+  label: string;
+  disabled?: boolean;
+};
 
-export const SubmitButton = ({ isSubmitting, label }: SubmitButtonProps) => (
-  <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
+export const SubmitButton = ({
+  isSubmitting,
+  label,
+  disabled = false,
+}: SubmitButtonProps) => (
+  <Button
+    type="submit"
+    size="lg"
+    className="w-full"
+    disabled={isSubmitting || disabled}
+  >
     {isSubmitting && <Loader2 className="animate-spin" />}
     {isSubmitting ? "Saving..." : label}
   </Button>
 );
 
-type RecordLoaderProps<T> = { children: (record: T) => ReactNode };
+type RecordLoaderProps<T> = {
+  /** Both default to what the URL points at. */
+  resource?: string;
+  id?: BaseKey;
+  children: (record: T) => ReactNode;
+};
 
-/** Loads the record named in the URL before showing an edit form for it. */
+/** Loads a record before showing a page or edit form for it. */
 export const RecordLoader = <T extends BaseRecord>({
+  resource: resourceName,
+  id: recordId,
   children,
 }: RecordLoaderProps<T>) => {
   const { id, resource } = useResourceParams();
   const { result, query } = useOne<T, HttpError>({
-    resource: resource?.name,
-    id,
+    resource: resourceName ?? resource?.name,
+    id: recordId ?? id,
     errorNotification: false,
   });
 

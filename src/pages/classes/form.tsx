@@ -23,7 +23,7 @@ import { FormPage, RecordLoader, SubmitButton } from "@/components/form-page";
 
 import { Textarea } from "@/components/ui/textarea";
 import { useGetIdentity, useList, type HttpError } from "@refinedev/core";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useFieldArray } from "react-hook-form";
 import { Plus, Trash2 } from "lucide-react";
 import { classSchema } from "@/lib/schema";
@@ -59,7 +59,6 @@ const ClassForm = ({ record }: { record?: ClassDetails }) => {
       teacherId: record?.teacherId,
       capacity: record?.capacity,
       bannerUrl: record?.bannerUrl,
-      bannerCldPubId: record?.bannerCldPubId,
     },
   });
 
@@ -69,8 +68,7 @@ const ClassForm = ({ record }: { record?: ClassDetails }) => {
     formState: { isSubmitting },
     control,
   } = form;
-
-  const bannerPublicId = form.watch("bannerCldPubId");
+  const [isUploading, setIsUploading] = useState(false);
 
   const {
     fields: schedules,
@@ -143,29 +141,9 @@ const ClassForm = ({ record }: { record?: ClassDetails }) => {
                 </FormLabel>
                 <FormControl>
                   <UploadWidget
-                    value={
-                      field.value
-                        ? {
-                            url: field.value,
-                            publicId: bannerPublicId ?? "",
-                          }
-                        : null
-                    }
-                    onChange={(file) => {
-                      if (file) {
-                        field.onChange(file.url);
-                        form.setValue("bannerCldPubId", file.publicId, {
-                          shouldValidate: true,
-                          shouldDirty: true,
-                        });
-                      } else {
-                        field.onChange(null);
-                        form.setValue("bannerCldPubId", null, {
-                          shouldValidate: true,
-                          shouldDirty: true,
-                        });
-                      }
-                    }}
+                    value={field.value}
+                    onChange={field.onChange}
+                    onUploadingChange={setIsUploading}
                   />
                 </FormControl>
                 <FormMessage />
@@ -441,6 +419,8 @@ const ClassForm = ({ record }: { record?: ClassDetails }) => {
 
           <SubmitButton
             isSubmitting={isSubmitting}
+            // Saving now would leave out the banner.
+            disabled={isUploading}
             label={record ? "Save changes" : "Create class"}
           />
         </form>

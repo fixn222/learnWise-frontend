@@ -1,4 +1,5 @@
-import { Authenticated, CanAccess, Refine } from "@refinedev/core";
+import { lazy, Suspense } from "react";
+import { type HttpError, Authenticated, CanAccess, Refine } from "@refinedev/core";
 import { DevtoolsPanel, DevtoolsProvider } from "@refinedev/devtools";
 import { RefineKbar, RefineKbarProvider } from "@refinedev/kbar";
 
@@ -28,6 +29,7 @@ import {
 import UsersList from "./pages/users/list.tsx";
 import { UserCreate, UserEdit } from "./pages/users/form.tsx";
 import ClassesList from "./pages/classes/list.tsx";
+import LessonShow from "./pages/lessons/show.tsx";
 import ClassShow from "./pages/classes/show.tsx";
 import { ClassCreate, ClassEdit } from "./pages/classes/form.tsx";
 import ResetPassword from "./pages/auth/reset-password.tsx";
@@ -36,6 +38,14 @@ import { SignInForm } from "./components/refine-ui/form/sign-in-form";
 import { SignUpForm } from "./components/refine-ui/form/sign-up-form";
 import { ForgotPasswordForm } from "./components/refine-ui/form/forgot-password-form";
 import { ErrorComponent } from "./components/refine-ui/layout/error-component";
+
+/** Asking again won't help if the server said no, e.g. 403 or 404. */
+const retry = (failures: number, error: unknown) => {
+  const status = Number((error as Partial<HttpError>)?.statusCode);
+  return !(status >= 400 && status < 500) && failures < 3;
+};
+
+const LessonEdit = lazy(() => import("./pages/lessons/edit.tsx"));
 
 const guard = (resource: string, action: string, page: React.ReactNode) => (
   <CanAccess
@@ -72,6 +82,9 @@ function App() {
                 warnWhenUnsavedChanges: true,
                 title: { text: "LearnWise", icon: <GraduationCap /> },
                 projectId: "8Pyn43-USmja7-hOGJKR",
+                reactQuery: {
+                  clientConfig: { defaultOptions: { queries: { retry } } },
+                },
               }}
               resources={[
                 {
@@ -168,6 +181,18 @@ function App() {
                     />
                     <Route path="show/:id" element={<ClassShow />} />
                   </Route>
+                  <Route path="lessons/:id" element={<LessonShow />} />
+                  <Route
+                    path="lessons/:id/edit"
+                    element={guard(
+                      "classes",
+                      "edit",
+                      // The text editor is large, so it only loads when needed.
+                      <Suspense fallback={<p>Loading...</p>}>
+                        <LessonEdit />
+                      </Suspense>
+                    )}
+                  />
                   <Route path="users">
                     <Route
                       index

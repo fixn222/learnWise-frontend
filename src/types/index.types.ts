@@ -28,46 +28,6 @@ export type GetOneResponse<T = unknown> = {
   data?: T;
 };
 
-declare global {
-  interface CloudinaryUploadWidgetResults {
-    event: string;
-    info: {
-      secure_url: string;
-      public_id: string;
-      delete_token?: string;
-      resource_type: string;
-      original_filename: string;
-    };
-  }
-
-  interface CloudinaryWidget {
-    open: () => void;
-  }
-
-  interface Window {
-    cloudinary?: {
-      createUploadWidget: (
-        options: Record<string, unknown>,
-        callback: (
-          error: unknown,
-          result: CloudinaryUploadWidgetResults
-        ) => void
-      ) => CloudinaryWidget;
-    };
-  }
-}
-
-export interface UploadWidgetValue {
-  url: string;
-  publicId: string;
-}
-
-export interface UploadWidgetProps {
-  value?: UploadWidgetValue | null;
-  onChange?: (value: UploadWidgetValue | null) => void;
-  disabled?: boolean;
-}
-
 export enum UserRole {
   STUDENT = "student",
   TEACHER = "teacher",
@@ -108,10 +68,11 @@ export type ClassDetails = {
   status: "active" | "inactive" | "archived";
   capacity: number;
   studentCount: number;
+  lessonCount: number;
+  completedCount?: number;
   subjectId: number;
   teacherId: string;
   bannerUrl?: string | null;
-  bannerCldPubId?: string | null;
   subject?: Subject;
   teacher?: User;
   department?: Department;
@@ -126,4 +87,40 @@ export type SignUpPayload = {
   image?: string;
   imageCldPubId?: string;
   role: UserRole;
+};
+
+export type LessonSummary = {
+  id: number;
+  title: string;
+  status: "draft" | "published";
+  completed?: boolean;
+};
+
+export type ModuleSummary = {
+  id: number;
+  title: string;
+  lessons: LessonSummary[];
+};
+
+export type ClassContent = { id: number; modules: ModuleSummary[] };
+
+export type LessonFile = { id: number; name: string; size: number };
+
+export type LessonDetails = {
+  id: number;
+  title: string;
+  /** HTML, already cleaned by the API. */
+  content: string;
+  videoUrl: string | null;
+  videoEmbedUrl: string | null;
+  links: { title: string; url: string }[];
+  status: "draft" | "published";
+  files: LessonFile[];
+  module: { id: number; title: string };
+  class: { id: number; name: string };
+  completed: boolean;
+};
+
+export type EnrolledStudent = Pick<User, "id" | "name" | "email"> & {
+  completedCount: number;
 };

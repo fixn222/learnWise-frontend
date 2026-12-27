@@ -58,6 +58,23 @@ export const classSchema = z.object({
     .min(1, "Capacity must be at least 1"),
   status: z.enum(["active", "inactive", "archived"]),
   bannerUrl: z.string().nullish(),
-  bannerCldPubId: z.string().nullish(),
   schedules: z.array(scheduleSchema).optional(),
+});
+
+export const lessonSchema = z.object({
+  title: z.string().trim().min(2, "Title must be at least 2 characters").max(255),
+  content: z.string().max(200_000, "This lesson is too long. Split it in two."),
+  videoUrl: z.string().trim(),
+  links: z
+    .array(
+      z.object({
+        title: z.string().trim().min(1, "Title is required").max(200),
+        url: z.url({
+          protocol: /^https?$/,
+          error: "Enter a full address, starting with https://",
+        }),
+      })
+    )
+    .max(20, "A lesson can have up to 20 links"),
+  status: z.enum(["draft", "published"]),
 });

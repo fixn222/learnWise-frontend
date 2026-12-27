@@ -421,6 +421,51 @@
     }
   }
 
+  /* Lesson text, both in the editor and on the lesson page */
+  .lesson-content {
+    @apply leading-relaxed break-words;
+
+    > * + * {
+      @apply mt-4;
+    }
+
+    h2 {
+      @apply text-2xl font-bold;
+    }
+
+    h3 {
+      @apply text-xl font-semibold;
+    }
+
+    ul {
+      @apply list-disc pl-6;
+    }
+
+    ol {
+      @apply list-decimal pl-6;
+    }
+
+    a {
+      @apply text-blue-600 underline underline-offset-4 dark:text-blue-400;
+    }
+
+    blockquote {
+      @apply border-l-4 pl-4 text-muted-foreground;
+    }
+
+    code {
+      @apply rounded bg-muted px-1 font-mono text-sm;
+    }
+
+    pre {
+      @apply overflow-x-auto rounded-md bg-muted p-4;
+
+      code {
+        @apply p-0;
+      }
+    }
+  }
+
   .intro-row {
     @apply flex flex-col gap-5 lg:flex-row justify-between space-y-4;
   }

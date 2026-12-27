@@ -13,6 +13,7 @@ import { useNavigate } from "react-router";
 import { ConfirmButton } from "@/components/confirm-button";
 import { RecordLoader } from "@/components/form-page";
 import { SearchInput } from "@/components/list-toolbar";
+import { ProgressBar } from "@/components/progress-bar";
 import { EditButton } from "@/components/refine-ui/buttons/edit";
 import { DataTable } from "@/components/refine-ui/data-table/data-table";
 import { Breadcrumb } from "@/components/refine-ui/layout/breadcrumb";
@@ -25,9 +26,10 @@ import type { Identity } from "@/lib/auth-client";
 import {
   UserRole,
   type ClassDetails,
+  type EnrolledStudent,
   type Schedule,
-  type User,
 } from "@/types/index.types";
+import { StaffLessons, StudentLessons } from "./lessons-section";
 
 const WeeklySchedule = ({ schedules }: { schedules: Schedule[] }) => {
   const sorted = [...schedules].sort(
@@ -125,17 +127,34 @@ const InviteCode = ({ id, code }: { id: number; code: string }) => {
   );
 };
 
-const Roster = ({ classId }: { classId: number }) => {
+const Roster = ({
+  classId,
+  lessonCount,
+}: {
+  classId: number;
+  lessonCount: number;
+}) => {
   const resource = `classes/${classId}/students`;
   const [search, setSearch] = useState("");
   const invalidate = useInvalidate();
   const { mutate: remove } = useDelete();
 
-  const table = useTable<User>({
-    columns: useMemo<ColumnDef<User>[]>(
+  const table = useTable<EnrolledStudent>({
+    columns: useMemo<ColumnDef<EnrolledStudent>[]>(
       () => [
         { accessorKey: "name", header: "Name", size: 200 },
         { accessorKey: "email", header: "Email", size: 260 },
+        {
+          accessorKey: "completedCount",
+          header: "Progress",
+          size: 180,
+          cell: ({ row }) => (
+            <ProgressBar
+              completed={row.original.completedCount}
+              total={lessonCount}
+            />
+          ),
+        },
         {
           id: "actions",
           header: "Actions",
@@ -169,7 +188,7 @@ const Roster = ({ classId }: { classId: number }) => {
           ),
         },
       ],
-      [invalidate, remove, resource]
+      [invalidate, lessonCount, remove, resource]
     ),
     refineCoreProps: {
       resource,
@@ -249,7 +268,7 @@ const DeleteClassButton = ({ record }: { record: ClassDetails }) => {
       variant="destructive"
       disabled={mutation.isPending}
       title={`Delete ${record.name}?`}
-      description="This removes the class and everyone's enrollment for good. To keep its records, edit it and set the status to Archived."
+      description="This removes the class, its lessons and files, and everyone's enrollment for good. To keep its records, edit it and set the status to Archived."
       confirmLabel="Delete class"
       onConfirm={() =>
         deleteClass(
@@ -343,7 +362,13 @@ const ClassPage = ({ record }: { record: ClassDetails }) => {
         </div>
       </div>
 
-      {identity && !isStudent && <Roster classId={record.id} />}
+      {isStudent && <StudentLessons classId={record.id} />}
+      {identity && !isStudent && (
+        <>
+          <StaffLessons classId={record.id} />
+          <Roster classId={record.id} lessonCount={record.lessonCount} />
+        </>
+      )}
     </ShowView>
   );
 };
