@@ -78,3 +78,35 @@ export const lessonSchema = z.object({
     .max(20, "A lesson can have up to 20 links"),
   status: z.enum(["draft", "published"]),
 });
+
+/** A whole number typed into a text field. */
+const numberText = (min: number, max: number) =>
+  z.string().refine((value) => {
+    const number = Number(value);
+    return /^\d+$/.test(value) && number >= min && number <= max;
+  }, `Enter a whole number from ${min} to ${max}`);
+
+const workTitle = z
+  .string()
+  .trim()
+  .min(2, "Title must be at least 2 characters")
+  .max(255);
+const instructions = z.string().max(200_000, "These instructions are too long.");
+
+export const assignmentSchema = z.object({
+  title: workTitle,
+  instructions,
+  points: numberText(1, 1000),
+  dueAt: z.string(),
+  status: z.enum(["draft", "published"]),
+});
+
+export const quizSchema = z.object({
+  title: workTitle,
+  instructions,
+  timeLimitMinutes: z.union([z.literal(""), numberText(1, 600)]),
+  maxAttempts: z.union([z.literal(""), numberText(1, 100)]),
+  closesAt: z.string(),
+  shuffle: z.boolean(),
+  status: z.enum(["draft", "published"]),
+});

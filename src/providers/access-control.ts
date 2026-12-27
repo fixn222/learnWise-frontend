@@ -4,6 +4,8 @@ import { UserRole } from "@/types/index.types";
 
 const READ_ACTIONS = ["list", "show"];
 const ADMIN_RESOURCES = ["departments", "users"];
+// Teachers have their own question bank.
+const STAFF_RESOURCES = ["questions"];
 
 /** Decides what the interface shows. The API enforces the same rules itself. */
 export const accessControlProvider: AccessControlProvider = {
@@ -11,6 +13,9 @@ export const accessControlProvider: AccessControlProvider = {
     const role = (await getCurrentUser())?.role;
     if (role === UserRole.ADMIN) return { can: true };
 
+    if (STAFF_RESOURCES.includes(resource ?? "")) {
+      return { can: role === UserRole.TEACHER };
+    }
     if (READ_ACTIONS.includes(action)) {
       return { can: !ADMIN_RESOURCES.includes(resource ?? "") };
     }
