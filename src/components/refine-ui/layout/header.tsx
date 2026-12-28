@@ -1,3 +1,4 @@
+import { NotificationBell } from "@/components/notification-bell";
 import { UserAvatar } from "@/components/refine-ui/layout/user-avatar";
 import { ThemeToggle } from "@/components/refine-ui/theme/theme-toggle";
 import {
@@ -40,6 +41,7 @@ function DesktopHeader() {
         "z-40"
       )}
     >
+      <NotificationBell />
       <ThemeToggle />
       <UserDropdown />
     </header>
@@ -113,6 +115,7 @@ function MobileHeader() {
       </div>
 
       <div className={cn("flex", "items-center", "gap-2")}>
+        <NotificationBell />
         <ThemeToggle className={cn("h-8", "w-8")} />
         <UserDropdown />
       </div>

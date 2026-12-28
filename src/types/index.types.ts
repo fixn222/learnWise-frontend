@@ -283,3 +283,65 @@ export type FinishedAttempt = AttemptBase & {
 };
 
 export type Attempt = OpenAttempt | FinishedAttempt;
+
+/** Null when the author's account was deleted. */
+export type Author = { id: string; name: string; role: UserRole } | null;
+
+export type Announcement = {
+  id: number;
+  title: string;
+  content: string;
+  createdAt: string;
+  editedAt: string | null;
+  author: Author;
+};
+
+export type Discussion = Announcement & {
+  /** Only staff can post in a locked discussion. */
+  locked: boolean;
+  lastPostAt: string;
+};
+
+export type DiscussionSummary = Discussion & { replyCount: number };
+
+export type DiscussionDetails = Discussion & {
+  class: { id: number; name: string };
+};
+
+export type Reply = Omit<Announcement, "title">;
+
+export type Notification = {
+  id: number;
+  kind:
+    | "announcement"
+    | "lesson"
+    | "assignment"
+    | "quiz"
+    | "assignment_grade"
+    | "quiz_grade"
+    | "assignment_due"
+    | "quiz_due"
+    | "discussion"
+    | "reply";
+  /** Id of the lesson, quiz and so on that it's about. */
+  refId: number;
+  text: string;
+  dueAt: string | null;
+  createdAt: string;
+  readAt: string | null;
+  class: { id: number; name: string };
+};
+
+export type CalendarMonth = {
+  /** For example 2026-12. */
+  id: string;
+  classes: { id: number; name: string; schedules: Schedule[] }[];
+  deadlines: {
+    kind: Work["kind"];
+    id: number;
+    title: string;
+    dueAt: string;
+    draft: boolean;
+    classId: number;
+  }[];
+};

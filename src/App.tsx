@@ -17,7 +17,7 @@ import { dataProvider } from "./providers/data.ts";
 import { authProvider } from "./providers/auth.ts";
 import { accessControlProvider } from "./providers/access-control.ts";
 import DashBoard from "./pages/DashBoard.tsx";
-import { BookOpen, Building2, CircleHelp, GraduationCap, Home, Users } from "lucide-react";
+import { BookOpen, Building2, CalendarDays, CircleHelp, GraduationCap, Home, Users } from "lucide-react";
 import { Layout } from "./components/refine-ui/layout/layout";
 import SubjectsList from "./pages/subjects/list.tsx";
 import { SubjectCreate, SubjectEdit } from "./pages/subjects/form.tsx";
@@ -33,6 +33,9 @@ import LessonShow from "./pages/lessons/show.tsx";
 import AssignmentShow from "./pages/assignments/show.tsx";
 import QuizShow from "./pages/quizzes/show.tsx";
 import AttemptShow from "./pages/quizzes/attempt.tsx";
+import CalendarPage from "./pages/calendar/index.tsx";
+import DiscussionShow from "./pages/discussions/show.tsx";
+import Notifications from "./pages/notifications/list.tsx";
 import QuestionBank from "./pages/questions/list.tsx";
 import ClassShow from "./pages/classes/show.tsx";
 import { ClassCreate, ClassEdit } from "./pages/classes/form.tsx";
@@ -127,6 +130,11 @@ function App() {
                   meta: { label: "Classes", icon: <GraduationCap /> },
                 },
                 {
+                  name: "calendar",
+                  list: "/calendar",
+                  meta: { label: "Calendar", icon: <CalendarDays /> },
+                },
+                {
                   name: "questions",
                   list: "/question-bank",
                   meta: { label: "Question bank", icon: <CircleHelp /> },
@@ -205,6 +213,9 @@ function App() {
                   />
                   <Route path="quizzes/:id" element={<QuizShow />} />
                   <Route path="quizzes/:id/edit" element={editor(<QuizEdit />)} />
+                  <Route path="discussions/:id" element={<DiscussionShow />} />
+                  <Route path="notifications" element={<Notifications />} />
+                  <Route path="calendar" element={<CalendarPage />} />
                   <Route path="attempts/:id" element={<AttemptShow />} />
                   <Route
                     path="question-bank"

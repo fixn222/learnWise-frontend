@@ -110,7 +110,7 @@ const TakingQuiz = ({ attempt, endsAt, onFinished }: TakingProps) => {
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 pb-8">
-      <div className="sticky top-16 z-10 flex flex-wrap items-center justify-between gap-2 border-b bg-background py-3">
+      <div className="sticky top-12 z-10 md:top-16 flex flex-wrap items-center justify-between gap-2 border-b bg-background py-3">
         <h1 className="text-xl font-bold">{attempt.quiz.title}</h1>
         <div className="flex items-center gap-3 text-sm">
           <span role="status" className="text-muted-foreground">

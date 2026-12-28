@@ -30,6 +30,8 @@ import {
   type EnrolledStudent,
   type Schedule,
 } from "@/types/index.types";
+import { Discussions } from "@/pages/discussions/list";
+import { Announcements } from "./announcements";
 import { StaffCoursework, StudentCoursework } from "./coursework";
 import { Gradebook, MyGrades } from "./gradebook";
 import { StaffLessons, StudentLessons } from "./lessons-section";
@@ -271,7 +273,7 @@ const DeleteClassButton = ({ record }: { record: ClassDetails }) => {
       variant="destructive"
       disabled={mutation.isPending}
       title={`Delete ${record.name}?`}
-      description="This removes the class, its lessons, assignments, quizzes and grades, and everyone's enrollment for good. To keep its records, edit it and set the status to Archived."
+      description="This removes the class, its lessons, assignments, quizzes, grades and discussions, and everyone's enrollment for good. To keep its records, edit it and set the status to Archived."
       confirmLabel="Delete class"
       onConfirm={() =>
         deleteClass(
@@ -297,6 +299,8 @@ const ClassTabs = ({
   const tabs = {
     lessons: "Lessons",
     work: "Assignments and quizzes",
+    announcements: "Announcements",
+    discussions: "Discussions",
     grades: "Grades",
     ...(isStudent ? {} : { students: "Students" }),
   };
@@ -309,15 +313,13 @@ const ClassTabs = ({
       onValueChange={(tab) => setParams({ tab }, { replace: true })}
       className="gap-4"
     >
-      <div className="overflow-x-auto">
-        <TabsList>
-          {Object.entries(tabs).map(([value, label]) => (
-            <TabsTrigger key={value} value={value} className="px-3">
-              {label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </div>
+      <TabsList className="h-auto flex-wrap justify-start">
+        {Object.entries(tabs).map(([value, label]) => (
+          <TabsTrigger key={value} value={value} className="flex-none px-3 py-1.5">
+            {label}
+          </TabsTrigger>
+        ))}
+      </TabsList>
       <TabsContent value="lessons">
         {isStudent ? <StudentLessons classId={id} /> : <StaffLessons classId={id} />}
       </TabsContent>
@@ -327,6 +329,12 @@ const ClassTabs = ({
         ) : (
           <StaffCoursework classId={id} />
         )}
+      </TabsContent>
+      <TabsContent value="announcements">
+        <Announcements classId={id} canPost={!isStudent} />
+      </TabsContent>
+      <TabsContent value="discussions">
+        <Discussions classId={id} />
       </TabsContent>
       <TabsContent value="grades">
         {isStudent ? <MyGrades classId={id} /> : <Gradebook classId={id} />}
