@@ -5,6 +5,7 @@ import {
   useGetIdentity,
   useInvalidate,
   useNotification,
+  useUpdate,
 } from "@refinedev/core";
 import { useTable } from "@refinedev/react-table";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -23,7 +24,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DAYS_OF_WEEK } from "@/constants";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useRefresh } from "@/hooks/use-refresh";
 import type { Identity } from "@/lib/auth-client";
+import { plural } from "@/lib/utils";
 import {
   UserRole,
   type ClassDetails,
@@ -32,6 +35,7 @@ import {
 } from "@/types/index.types";
 import { Discussions } from "@/pages/discussions/list";
 import { Announcements } from "./announcements";
+import { CourseStatus } from "./course-status";
 import { StaffCoursework, StudentCoursework } from "./coursework";
 import { Gradebook, MyGrades } from "./gradebook";
 import { StaffLessons, StudentLessons } from "./lessons-section";
@@ -93,8 +97,7 @@ const InviteCode = ({ id, code }: { id: number; code: string }) => {
       <CardContent className="space-y-4">
         <p className="font-mono text-2xl font-bold tracking-widest">{code}</p>
         <p className="text-sm text-muted-foreground">
-          Students choose "Join a class" on their Classes page and enter this
-          code.
+          Learners choose &quot;Use an invite code&quot; on their My courses page and enter this code.
         </p>
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" size="sm" onClick={copy}>
@@ -238,8 +241,12 @@ const LeaveButton = ({
       variant="outline"
       disabled={mutation.isPending}
       title={`Leave ${record.name}?`}
-      description="You'll need the invite code to join again."
-      confirmLabel="Leave class"
+      description={
+        record.publishedAt
+          ? "Your progress is kept, and you can enrol again at any time."
+          : "You'll need the invite code to join again."
+      }
+      confirmLabel="Leave course"
       onConfirm={() =>
         leave(
           {
@@ -259,8 +266,44 @@ const LeaveButton = ({
         )
       }
     >
-      Leave class
+      Leave course
     </ConfirmButton>
+  );
+};
+
+const PublishButton = ({ record }: { record: ClassDetails }) => {
+  const refresh = useRefresh();
+  const { mutate: update, mutation } = useUpdate();
+  const isPublished = Boolean(record.publishedAt);
+
+  return (
+    <Button
+      type="button"
+      variant={isPublished ? "outline" : "default"}
+      disabled={mutation.isPending}
+      onClick={() =>
+        update(
+          {
+            resource: "classes",
+            id: record.id,
+            values: { published: !isPublished },
+            successNotification: {
+              type: "success",
+              message: isPublished
+                ? `${record.name} is hidden. People who joined can still use it.`
+                : `Everyone can now find ${record.name}`,
+            },
+            errorNotification: (error) => ({
+              type: "error",
+              message: error?.message ?? "Could not change the course",
+            }),
+          },
+          { onSuccess: refresh }
+        )
+      }
+    >
+      {isPublished ? "Hide course" : "Publish course"}
+    </Button>
   );
 };
 
@@ -368,25 +411,26 @@ const ClassPage = ({ record }: { record: ClassDetails }) => {
         <div className="space-y-2">
           <h1 className="page-title">{record.name}</h1>
           <div className="flex flex-wrap gap-2">
-            <Badge
-              variant={record.status === "active" ? "default" : "secondary"}
-              className="capitalize"
-            >
-              {record.status}
+            {!isStudent && <CourseStatus course={record} />}
+            <Badge variant="outline" className="capitalize">
+              {record.level}
             </Badge>
             <Badge variant="outline">
-              {record.studentCount} / {record.capacity} students
+              {plural(record.studentCount, "learner")}
             </Badge>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <EditButton
             resource="classes"
             recordItemId={record.id}
             variant="outline"
           />
           {identity?.role === UserRole.ADMIN && (
-            <DeleteClassButton record={record} />
+            <>
+              <PublishButton record={record} />
+              <DeleteClassButton record={record} />
+            </>
           )}
           {isStudent && (
             <LeaveButton record={record} studentId={identity.id} />
@@ -397,13 +441,13 @@ const ClassPage = ({ record }: { record: ClassDetails }) => {
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle>About this class</CardTitle>
+            <CardTitle>About this course</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
             <p className="whitespace-pre-line text-sm">{record.description}</p>
             <dl className="grid gap-4 text-sm sm:grid-cols-3">
               <div>
-                <dt className="text-muted-foreground">Teacher</dt>
+                <dt className="text-muted-foreground">Instructor</dt>
                 <dd className="font-medium">{record.teacher?.name}</dd>
               </div>
               <div>
@@ -421,7 +465,9 @@ const ClassPage = ({ record }: { record: ClassDetails }) => {
         </Card>
 
         <div className="space-y-4">
-          <WeeklySchedule schedules={record.schedules} />
+          {record.schedules.length > 0 && (
+            <WeeklySchedule schedules={record.schedules} />
+          )}
           {record.inviteCode && (
             <InviteCode id={record.id} code={record.inviteCode} />
           )}

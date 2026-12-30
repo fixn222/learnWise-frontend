@@ -61,6 +61,33 @@ export type Department = {
   subjectCount?: number;
 };
 
+export type CourseLevel = "beginner" | "intermediate" | "advanced";
+
+/** A course as everyone sees it, signed in or not. */
+export type CourseSummary = {
+  id: number;
+  name: string;
+  description: string;
+  bannerUrl: string | null;
+  level: CourseLevel;
+  estimatedHours: number | null;
+  category: { id: number; name: string };
+  lessonCount: number;
+  learnerCount: number;
+  enrolled: boolean;
+  completedCount: number;
+};
+
+export type CourseDetails = CourseSummary & {
+  modules: {
+    id: number;
+    title: string;
+    lessons: { id: number; title: string; hasVideo: boolean }[];
+  }[];
+};
+
+export type CourseCategory = { id: number; name: string; courseCount: number };
+
 export type ClassDetails = {
   id: number;
   name: string;
@@ -70,6 +97,12 @@ export type ClassDetails = {
   studentCount: number;
   lessonCount: number;
   completedCount?: number;
+  /** Only for learners. Null when they've completed every lesson. */
+  nextLessonId?: number | null;
+  /** In the public catalogue since then. Null when hidden. */
+  publishedAt: string | null;
+  level: CourseLevel;
+  estimatedHours: number | null;
   subjectId: number;
   teacherId: string;
   bannerUrl?: string | null;

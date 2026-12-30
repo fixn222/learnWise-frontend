@@ -100,7 +100,7 @@ export const SignUpForm = () => {
           <CardDescription
             className={cn("text-muted-foreground", "font-medium")}
           >
-            Create your LearnWise student account.
+            Create your free LearnWise account.
           </CardDescription>
         </CardHeader>
 

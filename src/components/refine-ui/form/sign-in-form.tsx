@@ -18,6 +18,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { useRefresh } from "@/hooks/use-refresh";
 import { cn } from "@/lib/utils";
 import { useLink, useLogin, useRefineOptions } from "@refinedev/core";
 
@@ -30,16 +31,19 @@ export const SignInForm = () => {
 
   const { title } = useRefineOptions();
 
-  const { mutate: login, isPending } = useLogin();
+  const { mutateAsync: login, isPending } = useLogin();
+  const refresh = useRefresh();
 
   const handleSignIn = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    login({
+    const result = await login({
       email,
       password,
       remember: rememberMe,
-    });
+    }).catch(() => null);
+    // Public pages were loaded as a visitor, so they don't know which courses this person joined.
+    if (result?.success) await refresh();
   };
 
   return (

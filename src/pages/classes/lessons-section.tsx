@@ -306,7 +306,7 @@ export const StudentLessons = ({ classId }: { classId: number }) => {
 
       {lessons.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          Your teacher hasn't published any lessons yet.
+          There are no lessons here yet.
         </p>
       ) : (
         <ProgressBar completed={completed} total={lessons.length} />

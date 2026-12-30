@@ -42,20 +42,23 @@ const scheduleSchema = z
 export const classSchema = z.object({
   name: z
     .string()
-    .min(2, "Class name must be at least 2 characters")
-    .max(50, "Class name must be at most 50 characters"),
+    .min(2, "Course name must be at least 2 characters")
+    .max(50, "Course name must be at most 50 characters"),
   description: z
     .string({ error: "Description is required" })
     .min(5, "Description must be at least 5 characters"),
   subjectId: z
     .number({ error: "Subject is required" })
     .min(1, "Subject is required"),
-  teacherId: z
-    .string({ error: "Teacher is required" })
-    .min(1, "Teacher is required"),
-  capacity: z
-    .number({ error: "Capacity is required" })
-    .min(1, "Capacity must be at least 1"),
+  // The API makes it the person creating the course when this is missing.
+  teacherId: z.string().optional(),
+  level: z.enum(["beginner", "intermediate", "advanced"]),
+  estimatedHours: z
+    .number()
+    .int("Enter a whole number of hours")
+    .min(1, "Enter at least 1 hour")
+    .max(1000, "Enter at most 1000 hours")
+    .nullable(),
   status: z.enum(["active", "inactive", "archived"]),
   bannerUrl: z.string().nullish(),
   schedules: z.array(scheduleSchema).optional(),
