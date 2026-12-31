@@ -149,7 +149,7 @@ export const QuizQuestions = ({ quiz }: { quiz: QuizDetails }) => {
           return (
             <li key={question.id} className="space-y-2 py-3">
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <p className="min-w-0 flex-1 basis-60 whitespace-pre-line break-words font-medium">
+                <p className="min-w-0 flex-1 basis-60 whitespace-pre-wrap break-words font-medium">
                   {index + 1}. {question.prompt}
                 </p>
                 <div className="flex items-center">
@@ -183,6 +183,7 @@ export const QuizQuestions = ({ quiz }: { quiz: QuizDetails }) => {
                   <QuestionDialog
                     question={question}
                     createPath=""
+                    autoMarkedOnly={quiz.moduleId !== null}
                     trigger={
                       <Button variant="ghost" size="icon" aria-label={`Edit ${name}`}>
                         <Pencil />
@@ -230,6 +231,7 @@ export const QuizQuestions = ({ quiz }: { quiz: QuizDetails }) => {
         <div className="flex flex-wrap gap-2">
           <QuestionDialog
             createPath={`quizzes/${quiz.id}/questions`}
+            autoMarkedOnly={quiz.moduleId !== null}
             trigger={
               <Button>
                 <Plus /> Add question

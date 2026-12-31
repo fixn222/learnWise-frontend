@@ -110,6 +110,8 @@ export const quizSchema = z.object({
   timeLimitMinutes: z.union([z.literal(""), numberText(1, 600)]),
   maxAttempts: z.union([z.literal(""), numberText(1, 100)]),
   closesAt: z.string(),
+  passMark: numberText(1, 100),
+  retryWaitMinutes: numberText(0, 10_080),
   shuffle: z.boolean(),
   status: z.enum(["draft", "published"]),
 });

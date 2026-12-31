@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useCreate, useGetIdentity } from "@refinedev/core";
-import { ArrowLeft, FileText, PlayCircle } from "lucide-react";
+import { ArrowLeft, FileText, ListChecks, PlayCircle } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { CourseCover } from "@/components/course-cover";
 import { RecordLoader } from "@/components/form-page";
@@ -100,6 +100,7 @@ const Facts = ({ course }: { course: CourseDetails }) => (
     {[
       ["Level", <span className="capitalize">{course.level}</span>],
       ["Lessons", course.lessonCount],
+      ...(course.quizCount > 0 ? [["Quizzes", course.quizCount]] : []),
       ["Time", course.estimatedHours ? `About ${plural(course.estimatedHours, "hour")}` : "At your own pace"],
       ["Learners", course.learnerCount],
     ].map(([label, value]) => (
@@ -131,10 +132,13 @@ const CoursePage = ({ course }: { course: CourseDetails }) => (
         <CourseCover bannerUrl={course.bannerUrl} className="h-40" />
         <CardContent className="space-y-5 p-5">
           <Facts course={course} />
+          {course.enrolled && course.completedAt && <Badge>Course completed</Badge>}
           {course.enrolled && (
             <ProgressBar
               completed={course.completedCount}
               total={course.lessonCount}
+              passedQuizzes={course.passedQuizCount}
+              quizzes={course.quizCount}
             />
           )}
           <EnrolButton course={course} />
@@ -160,6 +164,15 @@ const CoursePage = ({ course }: { course: CourseDetails }) => (
                     />
                   )}
                   {lesson.title}
+                </li>
+              ))}
+              {module.quizzes.map((quiz) => (
+                <li key={`quiz-${quiz.id}`} className="flex items-center gap-3 py-3">
+                  <ListChecks
+                    className="size-5 shrink-0 text-muted-foreground"
+                    aria-label="Quiz"
+                  />
+                  {quiz.title}
                 </li>
               ))}
             </ul>
