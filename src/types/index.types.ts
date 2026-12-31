@@ -109,6 +109,8 @@ export type ClassDetails = {
   nextStep?: { kind: "lesson" | "quiz"; id: number } | null;
   /** Only for learners. Stays, even if the course gets new lessons. */
   completedAt?: string | null;
+  /** Only for learners. Null without a valid certificate. */
+  certificateCode?: string | null;
   /** In the public catalogue since then. Null when hidden. */
   publishedAt: string | null;
   level: CourseLevel;
@@ -157,7 +159,36 @@ export type ClassContent = {
   id: number;
   modules: ModuleSummary[];
   completedAt: string | null;
+  /** Null without a valid certificate. */
+  certificateCode?: string | null;
 };
+
+/** A row in the learner's own list, or in the admin's list of everyone's. */
+export type CertificateSummary = {
+  /** The same as the code. */
+  id: string;
+  code: string;
+  learnerName: string;
+  courseName: string;
+  issuedAt: string;
+  revokedAt: string | null;
+  /** Null once the course is deleted. */
+  level: CourseLevel | null;
+  /** Only for admins. */
+  email?: string;
+};
+
+/** What anyone with the number can see. */
+export type PublicCertificate = { id: string; code: string } & (
+  | { revokedAt: string }
+  | {
+      revokedAt: null;
+      learnerName: string;
+      courseName: string;
+      issuedAt: string;
+      isMine: boolean;
+    }
+);
 
 export type StoredFile = { id: number; name: string; size: number };
 

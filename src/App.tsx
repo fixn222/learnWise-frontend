@@ -18,7 +18,9 @@ import { accessControlProvider } from "./providers/access-control.ts";
 import Home, { StartPage } from "./pages/home.tsx";
 import CourseList from "./pages/courses/list.tsx";
 import CourseShow from "./pages/courses/show.tsx";
-import { BookOpen, Building2, CalendarDays, CircleHelp, Compass, GraduationCap, Users } from "lucide-react";
+import CertificatesList from "./pages/certificates/list.tsx";
+import CertificateShow from "./pages/certificates/show.tsx";
+import { Award, BookOpen, Building2, CalendarDays, CircleHelp, Compass, GraduationCap, Users } from "lucide-react";
 import { SiteLayout } from "./components/site-layout";
 import SubjectsList from "./pages/subjects/list.tsx";
 import { SubjectCreate, SubjectEdit } from "./pages/subjects/form.tsx";
@@ -130,6 +132,11 @@ function App() {
                   meta: { label: "Courses", icon: <GraduationCap /> },
                 },
                 {
+                  name: "certificates",
+                  list: "/certificates",
+                  meta: { label: "Certificates", icon: <Award /> },
+                },
+                {
                   name: "calendar",
                   list: "/calendar",
                   meta: { label: "Calendar", icon: <CalendarDays /> },
@@ -155,6 +162,7 @@ function App() {
                   {/* Open to everyone */}
                   <Route path="courses" element={<CourseList />} />
                   <Route path="courses/:id" element={<CourseShow />} />
+                  <Route path="certificates/:code" element={<CertificateShow />} />
 
                   <Route
                     element={
@@ -207,6 +215,10 @@ function App() {
                       />
                       <Route path="show/:id" element={<ClassShow />} />
                     </Route>
+                    <Route
+                      path="certificates"
+                      element={guard("certificates", "list", <CertificatesList />)}
+                    />
                     <Route path="lessons/:id" element={<LessonShow />} />
                     <Route path="lessons/:id/edit" element={editor(<LessonEdit />)} />
                     <Route path="assignments/:id" element={<AssignmentShow />} />

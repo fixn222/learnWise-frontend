@@ -8,6 +8,7 @@ import { ProgressBar } from "@/components/progress-bar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { certificatePath } from "@/lib/certificates";
 import { stepPath } from "@/lib/steps";
 import type { ClassDetails } from "@/types/index.types";
 import { JoinClassDialog } from "./join-dialog";
@@ -43,6 +44,11 @@ const MyCourse = ({ course }: { course: ClassDetails }) => {
           ) : (
             <Button className="w-full" variant="outline" asChild>
               <Link to={path}>Open course</Link>
+            </Button>
+          )}
+          {course.certificateCode && (
+            <Button className="mt-2 w-full" variant="outline" asChild>
+              <Link to={certificatePath(course.certificateCode)}>See certificate</Link>
             </Button>
           )}
         </div>

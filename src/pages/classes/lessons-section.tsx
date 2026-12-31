@@ -1,5 +1,6 @@
 import { useCreate, useDelete, useOne, useUpdate } from "@refinedev/core";
 import {
+  Award,
   CheckCircle2,
   Circle,
   ListChecks,
@@ -18,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useRefresh } from "@/hooks/use-refresh";
 import { useReorder } from "@/hooks/use-reorder";
+import { certificatePath } from "@/lib/certificates";
 import { formatDate } from "@/lib/dates";
 import { stepsOf } from "@/lib/steps";
 import type {
@@ -367,7 +369,7 @@ export const StudentLessons = ({ classId }: { classId: number }) => {
 
       {content?.completedAt && (
         <Card className="border-green-600/40 bg-green-600/5">
-          <CardContent className="flex items-center gap-3">
+          <CardContent className="flex flex-wrap items-center gap-3">
             <Trophy className="size-6 shrink-0 text-green-600" />
             <div>
               <p className="font-semibold">You've completed this course. Well done!</p>
@@ -376,6 +378,13 @@ export const StudentLessons = ({ classId }: { classId: number }) => {
                 {next && " New material has been added since then."}
               </p>
             </div>
+            {content.certificateCode && (
+              <Button className="sm:ml-auto" asChild>
+                <Link to={certificatePath(content.certificateCode)}>
+                  <Award /> See your certificate
+                </Link>
+              </Button>
+            )}
           </CardContent>
         </Card>
       )}

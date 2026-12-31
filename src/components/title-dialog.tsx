@@ -17,16 +17,18 @@ type TitleDialogProps = {
   description: string;
   submitLabel: string;
   initialTitle?: string;
+  label?: string;
   onSubmit: (title: string) => void;
 };
 
-/** Asks for a title, for creating or renaming modules and lessons. */
+/** Asks for a title or name, for creating or renaming things. */
 export const TitleDialog = ({
   trigger,
   heading,
   description,
   submitLabel,
   initialTitle = "",
+  label = "Title",
   onSubmit,
 }: TitleDialogProps) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -55,7 +57,7 @@ export const TitleDialog = ({
           }}
         >
           <div className="space-y-2">
-            <Label htmlFor="title">Title</Label>
+            <Label htmlFor="title">{label}</Label>
             <Input
               id="title"
               autoComplete="off"

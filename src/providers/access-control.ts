@@ -16,6 +16,10 @@ export const accessControlProvider: AccessControlProvider = {
     if (STAFF_RESOURCES.includes(resource ?? "")) {
       return { can: role === UserRole.TEACHER };
     }
+    // Certificates are for learners, and for admins above.
+    if (resource === "certificates") {
+      return { can: role === UserRole.STUDENT && READ_ACTIONS.includes(action) };
+    }
     if (READ_ACTIONS.includes(action)) {
       return { can: !ADMIN_RESOURCES.includes(resource ?? "") };
     }
