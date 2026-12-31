@@ -8,39 +8,29 @@ import {
   ListIntro,
   SearchInput,
 } from "@/components/list-toolbar";
-import { ProgressBar } from "@/components/progress-bar";
 import { CreateButton } from "@/components/refine-ui/buttons/create";
 import { DataTable } from "@/components/refine-ui/data-table/data-table";
 import { Breadcrumb } from "@/components/refine-ui/layout/breadcrumb";
 import { ListView } from "@/components/refine-ui/views/list-view";
 import { RowActions } from "@/components/row-actions";
-import { Badge } from "@/components/ui/badge";
 import { CLASS_STATUS_OPTIONS } from "@/constants";
 import { useCanManage } from "@/hooks/use-can-manage";
 import type { Identity } from "@/lib/auth-client";
 import { UserRole, type ClassDetails } from "@/types/index.types";
-import { JoinClassDialog } from "./join-dialog";
+import { CourseStatus } from "./course-status";
+import { MyCourses } from "./my-courses";
 
-const DESCRIPTIONS: Record<UserRole, string> = {
-  [UserRole.ADMIN]: "Every class in the school.",
-  [UserRole.TEACHER]: "The classes you teach.",
-  [UserRole.STUDENT]:
-    "The classes you've joined. Ask your teacher for an invite code to join another.",
-};
-
-const ClassesList = () => {
+const ManageCourses = ({ isAdmin }: { isAdmin: boolean }) => {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
-  const { data: identity } = useGetIdentity<Identity>();
   const canManage = useCanManage("classes");
-  const isStudent = identity?.role === UserRole.STUDENT;
 
   const table = useTable<ClassDetails>({
     columns: useMemo<ColumnDef<ClassDetails>[]>(() => {
       const columns: ColumnDef<ClassDetails>[] = [
         {
           accessorKey: "name",
-          header: "Class",
+          header: "Course",
           size: 220,
           cell: ({ row }) => (
             <Link
@@ -52,41 +42,19 @@ const ClassesList = () => {
           ),
         },
         { accessorKey: "subject.name", header: "Subject", size: 200 },
-        { accessorKey: "teacher.name", header: "Teacher", size: 150 },
+        { accessorKey: "teacher.name", header: "Instructor", size: 150 },
         {
           accessorKey: "studentCount",
-          header: "Students",
+          header: "Learners",
           size: 90,
-          cell: ({ row }) =>
-            `${row.original.studentCount} / ${row.original.capacity}`,
-        },
-        {
-          id: "progress",
-          header: "Progress",
-          size: 180,
-          cell: ({ row }) => (
-            <ProgressBar
-              completed={row.original.completedCount ?? 0}
-              total={row.original.lessonCount}
-            />
-          ),
         },
         {
           accessorKey: "status",
           header: "Status",
           size: 100,
-          cell: ({ row }) => (
-            <Badge
-              variant={row.original.status === "active" ? "default" : "secondary"}
-              className="capitalize"
-            >
-              {row.original.status}
-            </Badge>
-          ),
+          cell: ({ row }) => <CourseStatus course={row.original} />,
         },
       ];
-      // Only students have progress of their own.
-      if (!isStudent) columns.splice(4, 1);
       if (canManage) {
         columns.push({
           id: "actions",
@@ -98,7 +66,7 @@ const ClassesList = () => {
         });
       }
       return columns;
-    }, [canManage, isStudent]),
+    }, [canManage]),
     refineCoreProps: {
       resource: "classes",
       pagination: { pageSize: 10, mode: "server" },
@@ -116,11 +84,11 @@ const ClassesList = () => {
     <ListView>
       <Breadcrumb />
       <ListIntro
-        title="Classes"
-        description={identity ? DESCRIPTIONS[identity.role] : ""}
+        title="Manage courses"
+        description={isAdmin ? "Every course, published or not." : "The courses you teach."}
       >
         <SearchInput
-          placeholder="Search by class or subject"
+          placeholder="Search by course or subject"
           onSearch={(value) => {
             setSearch(value);
             setCurrentPage(1);
@@ -138,12 +106,18 @@ const ClassesList = () => {
             }}
           />
           <CreateButton />
-          {isStudent && <JoinClassDialog />}
         </div>
       </ListIntro>
       <DataTable table={table} />
     </ListView>
   );
+};
+
+const ClassesList = () => {
+  const { data: identity } = useGetIdentity<Identity>();
+  if (!identity) return null;
+  if (identity.role === UserRole.STUDENT) return <MyCourses />;
+  return <ManageCourses isAdmin={identity.role === UserRole.ADMIN} />;
 };
 
 export default ClassesList;

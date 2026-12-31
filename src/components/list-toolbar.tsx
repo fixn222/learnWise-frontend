@@ -12,11 +12,16 @@ import { useDebouncedCallback } from "@/hooks/use-debounced-callback";
 
 type SearchInputProps = {
   placeholder: string;
+  defaultValue?: string;
   onSearch: (value: string) => void;
 };
 
 /** Search box that waits for a pause in typing before searching. */
-export const SearchInput = ({ placeholder, onSearch }: SearchInputProps) => {
+export const SearchInput = ({
+  placeholder,
+  defaultValue,
+  onSearch,
+}: SearchInputProps) => {
   const search = useDebouncedCallback(onSearch);
 
   return (
@@ -26,6 +31,7 @@ export const SearchInput = ({ placeholder, onSearch }: SearchInputProps) => {
         type="search"
         placeholder={placeholder}
         aria-label={placeholder}
+        defaultValue={defaultValue}
         className="w-full pl-10"
         onChange={(e) => search(e.target.value.trim())}
       />

@@ -30,6 +30,12 @@ export const CLASS_STATUS_OPTIONS = [
   { value: "archived", label: "Archived" },
 ];
 
+export const COURSE_LEVEL_OPTIONS = [
+  { value: "beginner", label: "Beginner" },
+  { value: "intermediate", label: "Intermediate" },
+  { value: "advanced", label: "Advanced" },
+];
+
 export const MAX_FILE_SIZE = 3 * 1024 * 1024; // 3MB in bytes
 export const ALLOWED_TYPES = [
   "image/png",

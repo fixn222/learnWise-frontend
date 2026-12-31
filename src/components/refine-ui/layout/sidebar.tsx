@@ -20,9 +20,12 @@ import {
   SidebarTrigger as ShadcnSidebarTrigger,
   useSidebar as useShadcnSidebar,
 } from "@/components/ui/sidebar";
+import type { Identity } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
+import { UserRole } from "@/types/index.types";
 import {
   CanAccess,
+  useGetIdentity,
   useLink,
   useMenu,
   useRefineOptions,
@@ -34,6 +37,8 @@ import React from "react";
 export function Sidebar() {
   const { open } = useShadcnSidebar();
   const { menuItems, selectedKey } = useMenu();
+  const { data: identity } = useGetIdentity<Identity>();
+  const isLearner = identity?.role === UserRole.STUDENT;
 
   return (
     <ShadcnSidebar collapsible="icon" className={cn("border-none")}>
@@ -62,7 +67,21 @@ export function Sidebar() {
             resource={item.name}
             action="list"
           >
-            <SidebarItem item={item} selectedKey={selectedKey} />
+            <SidebarItem
+              // Learners only see the courses they joined there.
+              item={
+                item.name === "classes"
+                  ? {
+                      ...item,
+                      meta: {
+                        ...item.meta,
+                        label: isLearner ? "My courses" : "Manage courses",
+                      },
+                    }
+                  : item
+              }
+              selectedKey={selectedKey}
+            />
           </CanAccess>
         ))}
       </ShadcnSidebarContent>

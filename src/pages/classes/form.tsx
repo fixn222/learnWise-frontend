@@ -23,12 +23,12 @@ import { FormPage, RecordLoader, SubmitButton } from "@/components/form-page";
 
 import { Textarea } from "@/components/ui/textarea";
 import { useGetIdentity, useList, type HttpError } from "@refinedev/core";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useFieldArray } from "react-hook-form";
 import { Plus, Trash2 } from "lucide-react";
 import { classSchema } from "@/lib/schema";
 import UploadWidget from "@/components/upload-widget";
-import { DAYS_OF_WEEK } from "@/constants";
+import { COURSE_LEVEL_OPTIONS, DAYS_OF_WEEK } from "@/constants";
 import type { Identity } from "@/lib/auth-client";
 import {
   UserRole,
@@ -57,7 +57,8 @@ const ClassForm = ({ record }: { record?: ClassDetails }) => {
       schedules: record?.schedules ?? [],
       subjectId: record?.subjectId,
       teacherId: record?.teacherId,
-      capacity: record?.capacity,
+      level: record?.level ?? "beginner",
+      estimatedHours: record?.estimatedHours ?? null,
       bannerUrl: record?.bannerUrl,
     },
   });
@@ -76,17 +77,9 @@ const ClassForm = ({ record }: { record?: ClassDetails }) => {
     remove: removeSchedule,
   } = useFieldArray({ control, name: "schedules" });
 
-  // Teachers always create classes for themselves; admins pick a teacher.
+  // Admins can choose someone else to run the course.
   const { data: identity } = useGetIdentity<Identity>();
   const isAdmin = identity?.role === UserRole.ADMIN;
-  const ownTeacherId =
-    identity?.role === UserRole.TEACHER ? identity.id : undefined;
-  const { setValue } = form;
-
-  useEffect(() => {
-    if (ownTeacherId) setValue("teacherId", ownTeacherId);
-  }, [ownTeacherId, setValue]);
-
   // Refine shows the error message itself.
   const onSubmit = (values: Values) => onFinish(values).catch(() => {});
 
@@ -114,7 +107,14 @@ const ClassForm = ({ record }: { record?: ClassDetails }) => {
     queryOptions: { enabled: isAdmin },
   });
 
-  const teachers = teachersQuery.data?.data || [];
+  // The person who runs it now may be an admin, who isn't in the list of teachers.
+  const teachers = [
+    ...new Map(
+      [identity, record?.teacher, ...(teachersQuery.data?.data ?? [])].flatMap(
+        (person) => (person ? [[person.id, person.name] as const] : [])
+      )
+    ),
+  ];
   const teachersLoading = teachersQuery.isLoading;
 
   const subjects = subjectsQuery.data?.data || [];
@@ -122,11 +122,11 @@ const ClassForm = ({ record }: { record?: ClassDetails }) => {
 
   return (
     <FormPage
-      title={record ? "Edit class" : "Create a class"}
+      title={record ? "Edit course" : "Create a course"}
       description={
         record
-          ? "Students see your changes straight away."
-          : "Students join with the invite code you'll get next."
+          ? "Learners see your changes straight away."
+          : "Add lessons next, then publish it so everyone can find it."
       }
     >
       <Form {...form}>
@@ -157,11 +157,11 @@ const ClassForm = ({ record }: { record?: ClassDetails }) => {
             render={({ field }) => (
               <FormItem>
                 <FormLabel>
-                  Class Name <span className="text-orange-600">*</span>
+                  Course name <span className="text-orange-600">*</span>
                 </FormLabel>
                 <FormControl>
                   <Input
-                    placeholder="Introduction to Biology - Section A"
+                    placeholder="Introduction to Biology"
                     {...field}
                   />
                 </FormControl>
@@ -214,22 +214,22 @@ const ClassForm = ({ record }: { record?: ClassDetails }) => {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>
-                      Teacher <span className="text-orange-600">*</span>
+                      Instructor
                     </FormLabel>
                     <Select
                       onValueChange={field.onChange}
-                      value={field.value?.toString()}
+                      value={field.value ?? identity.id}
                       disabled={teachersLoading}
                     >
                       <FormControl>
                         <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Select a teacher" />
+                          <SelectValue placeholder="Select an instructor" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {teachers.map((teacher) => (
-                          <SelectItem key={teacher.id} value={teacher.id}>
-                            {teacher.name}
+                        {teachers.map(([id, name]) => (
+                          <SelectItem key={id} value={id}>
+                            {id === identity.id ? `${name} (you)` : name}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -244,27 +244,49 @@ const ClassForm = ({ record }: { record?: ClassDetails }) => {
           <div className="grid sm:grid-cols-2 gap-4">
             <FormField
               control={control}
-              name="capacity"
+              name="estimatedHours"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>
-                    Capacity <span className="text-orange-600">*</span>
-                  </FormLabel>
+                  <FormLabel>Hours to complete (optional)</FormLabel>
                   <FormControl>
                     <Input
                       type="number"
                       min={1}
-                      placeholder="30"
-                      onChange={(e) => {
-                        const value = e.target.value;
-                        field.onChange(value ? Number(value) : undefined);
-                      }}
-                      value={(field.value as number | undefined) ?? ""}
+                      placeholder="10"
+                      onChange={(e) =>
+                        field.onChange(e.target.value ? Number(e.target.value) : null)
+                      }
+                      value={field.value ?? ""}
                       name={field.name}
                       ref={field.ref}
                       onBlur={field.onBlur}
                     />
                   </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={control}
+              name="level"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Level</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {COURSE_LEVEL_OPTIONS.map(({ value, label }) => (
+                        <SelectItem key={value} value={value}>
+                          {label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )}
@@ -309,7 +331,7 @@ const ClassForm = ({ record }: { record?: ClassDetails }) => {
                 </FormLabel>
                 <FormControl>
                   <Textarea
-                    placeholder="Brief description about the class"
+                    placeholder="What will people learn, and who is it for?"
                     {...field}
                   />
                 </FormControl>
@@ -421,7 +443,7 @@ const ClassForm = ({ record }: { record?: ClassDetails }) => {
             isSubmitting={isSubmitting}
             // Saving now would leave out the banner.
             disabled={isUploading}
-            label={record ? "Save changes" : "Create class"}
+            label={record ? "Save changes" : "Create course"}
           />
         </form>
       </Form>

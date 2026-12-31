@@ -61,6 +61,33 @@ export type Department = {
   subjectCount?: number;
 };
 
+export type CourseLevel = "beginner" | "intermediate" | "advanced";
+
+/** A course as everyone sees it, signed in or not. */
+export type CourseSummary = {
+  id: number;
+  name: string;
+  description: string;
+  bannerUrl: string | null;
+  level: CourseLevel;
+  estimatedHours: number | null;
+  category: { id: number; name: string };
+  lessonCount: number;
+  learnerCount: number;
+  enrolled: boolean;
+  completedCount: number;
+};
+
+export type CourseDetails = CourseSummary & {
+  modules: {
+    id: number;
+    title: string;
+    lessons: { id: number; title: string; hasVideo: boolean }[];
+  }[];
+};
+
+export type CourseCategory = { id: number; name: string; courseCount: number };
+
 export type ClassDetails = {
   id: number;
   name: string;
@@ -70,6 +97,12 @@ export type ClassDetails = {
   studentCount: number;
   lessonCount: number;
   completedCount?: number;
+  /** Only for learners. Null when they've completed every lesson. */
+  nextLessonId?: number | null;
+  /** In the public catalogue since then. Null when hidden. */
+  publishedAt: string | null;
+  level: CourseLevel;
+  estimatedHours: number | null;
   subjectId: number;
   teacherId: string;
   bannerUrl?: string | null;
@@ -283,3 +316,65 @@ export type FinishedAttempt = AttemptBase & {
 };
 
 export type Attempt = OpenAttempt | FinishedAttempt;
+
+/** Null when the author's account was deleted. */
+export type Author = { id: string; name: string; role: UserRole } | null;
+
+export type Announcement = {
+  id: number;
+  title: string;
+  content: string;
+  createdAt: string;
+  editedAt: string | null;
+  author: Author;
+};
+
+export type Discussion = Announcement & {
+  /** Only staff can post in a locked discussion. */
+  locked: boolean;
+  lastPostAt: string;
+};
+
+export type DiscussionSummary = Discussion & { replyCount: number };
+
+export type DiscussionDetails = Discussion & {
+  class: { id: number; name: string };
+};
+
+export type Reply = Omit<Announcement, "title">;
+
+export type Notification = {
+  id: number;
+  kind:
+    | "announcement"
+    | "lesson"
+    | "assignment"
+    | "quiz"
+    | "assignment_grade"
+    | "quiz_grade"
+    | "assignment_due"
+    | "quiz_due"
+    | "discussion"
+    | "reply";
+  /** Id of the lesson, quiz and so on that it's about. */
+  refId: number;
+  text: string;
+  dueAt: string | null;
+  createdAt: string;
+  readAt: string | null;
+  class: { id: number; name: string };
+};
+
+export type CalendarMonth = {
+  /** For example 2026-12. */
+  id: string;
+  classes: { id: number; name: string; schedules: Schedule[] }[];
+  deadlines: {
+    kind: Work["kind"];
+    id: number;
+    title: string;
+    dueAt: string;
+    draft: boolean;
+    classId: number;
+  }[];
+};

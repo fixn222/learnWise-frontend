@@ -46,7 +46,7 @@ export const JoinClassDialog = () => {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button>Join a class</Button>
+        <Button variant="outline">Use an invite code</Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
