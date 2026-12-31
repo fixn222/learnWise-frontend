@@ -30,6 +30,7 @@ type Values = z.infer<typeof quizSchema>;
 const numberOrNull = (value: string) => (value === "" ? null : Number(value));
 
 const QuizForm = ({ quiz }: { quiz: QuizDetails }) => {
+  const isInModule = quiz.moduleId !== null;
   const refresh = useRefresh();
   const form = useForm<QuizDetails, HttpError, Values>({
     resolver: zodResolver(quizSchema),
@@ -50,6 +51,8 @@ const QuizForm = ({ quiz }: { quiz: QuizDetails }) => {
       timeLimitMinutes: quiz.timeLimitMinutes?.toString() ?? "",
       maxAttempts: quiz.maxAttempts?.toString() ?? "",
       closesAt: toDateInput(quiz.closesAt),
+      passMark: String(quiz.passMark),
+      retryWaitMinutes: String(quiz.retryWaitMinutes),
       shuffle: quiz.shuffle,
       status: quiz.status,
     },
@@ -62,6 +65,8 @@ const QuizForm = ({ quiz }: { quiz: QuizDetails }) => {
       timeLimitMinutes: numberOrNull(values.timeLimitMinutes),
       maxAttempts: numberOrNull(values.maxAttempts),
       closesAt: fromDateInput(values.closesAt),
+      passMark: Number(values.passMark),
+      retryWaitMinutes: Number(values.retryWaitMinutes),
     } as unknown as Values;
     // Refine shows the error message itself.
     return form.refineCore.onFinish(body).catch(() => {});
@@ -114,35 +119,67 @@ const QuizForm = ({ quiz }: { quiz: QuizDetails }) => {
           />
           <FormField
             control={form.control}
-            name="maxAttempts"
+            name="passMark"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Attempts allowed</FormLabel>
+                <FormLabel>Pass mark (%)</FormLabel>
                 <FormControl>
-                  <Input inputMode="numeric" placeholder="No limit" {...field} />
+                  <Input inputMode="numeric" {...field} />
                 </FormControl>
-                <FormDescription>The best one counts.</FormDescription>
                 <FormMessage />
               </FormItem>
             )}
           />
           <FormField
             control={form.control}
-            name="closesAt"
+            name="retryWaitMinutes"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Closes (optional)</FormLabel>
+                <FormLabel>Wait between attempts</FormLabel>
                 <FormControl>
-                  <Input type="datetime-local" {...field} />
+                  <Input inputMode="numeric" {...field} />
                 </FormControl>
+                <FormDescription>In minutes. 0 means no wait.</FormDescription>
                 <FormMessage />
               </FormItem>
             )}
           />
+          {!isInModule && (
+            <>
+              <FormField
+                control={form.control}
+                name="maxAttempts"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Attempts allowed</FormLabel>
+                    <FormControl>
+                      <Input inputMode="numeric" placeholder="No limit" {...field} />
+                    </FormControl>
+                    <FormDescription>The best one counts.</FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="closesAt"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Closes (optional)</FormLabel>
+                    <FormControl>
+                      <Input type="datetime-local" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </>
+          )}
         </div>
         <p className="text-sm text-muted-foreground">
-          Students see the correct answers once the quiz closes. Without a
-          closing time, they see them after their last attempt.
+          {isInModule
+            ? "Learners have to pass this quiz to finish the course, so they can try as often as they need. They see which answers were wrong, and the correct ones once they pass."
+            : "Students see the correct answers once the quiz closes. Without a closing time, they see them after their last attempt."}
         </p>
         <FormField
           control={form.control}
@@ -176,7 +213,10 @@ const QuizEdit = () => {
       {(quiz) => (
         <div key={quiz.id} className="mx-auto w-full max-w-3xl space-y-6 pb-8">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <ClassLink {...quiz.class} tab="work" />
+            <ClassLink
+              {...quiz.class}
+              tab={quiz.moduleId === null ? "work" : undefined}
+            />
             <div className="flex gap-2">
               <Button variant="outline" size="sm" asChild>
                 <Link to={`/quizzes/${quiz.id}`}>View quiz</Link>

@@ -5,8 +5,10 @@ import { CourseCover } from "@/components/course-cover";
 import { ListIntro, SearchInput } from "@/components/list-toolbar";
 import { Pager } from "@/components/pager";
 import { ProgressBar } from "@/components/progress-bar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { stepPath } from "@/lib/steps";
 import type { ClassDetails } from "@/types/index.types";
 import { JoinClassDialog } from "./join-dialog";
 
@@ -14,6 +16,7 @@ const PAGE_SIZE = 12;
 
 const MyCourse = ({ course }: { course: ClassDetails }) => {
   const path = `/classes/show/${course.id}`;
+  const isStarted = Boolean(course.completedCount || course.passedQuizCount);
   return (
     <Card className="h-full gap-0 overflow-hidden py-0">
       <CourseCover bannerUrl={course.bannerUrl} className="h-28" />
@@ -23,22 +26,23 @@ const MyCourse = ({ course }: { course: ClassDetails }) => {
             {course.name}
           </Link>
         </h2>
+        {course.completedAt && <Badge>Course completed</Badge>}
         <ProgressBar
           completed={course.completedCount ?? 0}
           total={course.lessonCount}
+          passedQuizzes={course.passedQuizCount}
+          quizzes={course.quizCount}
         />
         <div className="mt-auto">
-          {course.nextLessonId ? (
+          {course.nextStep ? (
             <Button className="w-full" asChild>
-              <Link to={`/lessons/${course.nextLessonId}`}>
-                {course.completedCount ? "Continue learning" : "Start learning"}
+              <Link to={stepPath(course.nextStep)}>
+                {isStarted ? "Continue learning" : "Start learning"}
               </Link>
             </Button>
           ) : (
             <Button className="w-full" variant="outline" asChild>
-              <Link to={path}>
-                {course.lessonCount ? "All lessons completed" : "Open course"}
-              </Link>
+              <Link to={path}>Open course</Link>
             </Button>
           )}
         </div>

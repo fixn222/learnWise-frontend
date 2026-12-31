@@ -73,9 +73,13 @@ export type CourseSummary = {
   estimatedHours: number | null;
   category: { id: number; name: string };
   lessonCount: number;
+  /** Quizzes that have to be passed to finish the course. */
+  quizCount: number;
   learnerCount: number;
   enrolled: boolean;
   completedCount: number;
+  passedQuizCount: number;
+  completedAt: string | null;
 };
 
 export type CourseDetails = CourseSummary & {
@@ -83,6 +87,7 @@ export type CourseDetails = CourseSummary & {
     id: number;
     title: string;
     lessons: { id: number; title: string; hasVideo: boolean }[];
+    quizzes: { id: number; title: string }[];
   }[];
 };
 
@@ -96,9 +101,14 @@ export type ClassDetails = {
   capacity: number;
   studentCount: number;
   lessonCount: number;
+  /** Quizzes that have to be passed to finish the course. */
+  quizCount: number;
   completedCount?: number;
-  /** Only for learners. Null when they've completed every lesson. */
-  nextLessonId?: number | null;
+  passedQuizCount?: number;
+  /** Only for learners. Null when nothing is left to do. */
+  nextStep?: { kind: "lesson" | "quiz"; id: number } | null;
+  /** Only for learners. Stays, even if the course gets new lessons. */
+  completedAt?: string | null;
   /** In the public catalogue since then. Null when hidden. */
   publishedAt: string | null;
   level: CourseLevel;
@@ -129,13 +139,25 @@ export type LessonSummary = {
   completed?: boolean;
 };
 
+export type ModuleQuiz = {
+  id: number;
+  title: string;
+  status: "draft" | "published";
+  passed?: boolean;
+};
+
 export type ModuleSummary = {
   id: number;
   title: string;
   lessons: LessonSummary[];
+  quizzes: ModuleQuiz[];
 };
 
-export type ClassContent = { id: number; modules: ModuleSummary[] };
+export type ClassContent = {
+  id: number;
+  modules: ModuleSummary[];
+  completedAt: string | null;
+};
 
 export type StoredFile = { id: number; name: string; size: number };
 
@@ -156,6 +178,8 @@ export type LessonDetails = {
 
 export type EnrolledStudent = Pick<User, "id" | "name" | "email"> & {
   completedCount: number;
+  passedQuizCount: number;
+  completedAt: string | null;
 };
 
 export type Work = {
@@ -252,12 +276,19 @@ export type AttemptSummary = {
   points: number;
   /** Short answers the teacher still has to mark. */
   toMark: number;
+  /** Only for students. */
+  passed?: boolean;
 };
 
 export type QuizDetails = {
   id: number;
   title: string;
+  /** Set for quizzes that have to be passed to finish the course. */
+  moduleId: number | null;
   instructions: string;
+  /** A percentage of the points. */
+  passMark: number;
+  retryWaitMinutes: number;
   timeLimitMinutes: number | null;
   maxAttempts: number | null;
   closesAt: string | null;
@@ -274,6 +305,10 @@ export type QuizDetails = {
   attempts?: AttemptSummary[];
   currentAttemptId?: number | null;
   canStart?: boolean;
+  attemptsLeft?: boolean;
+  /** When the next attempt may start. Null if there's no wait. */
+  retryAt?: string | null;
+  passed?: boolean;
 };
 
 /** One attempt on the teacher's results page. */
@@ -286,7 +321,12 @@ type AttemptBase = {
   id: number;
   number: number;
   startedAt: string;
-  quiz: { id: number; title: string; instructions: string; classId: number };
+  quiz: {
+    id: number;
+    title: string;
+    instructions: string;
+    classId: number;
+  };
 };
 
 export type OpenAttempt = AttemptBase & {
@@ -305,8 +345,13 @@ export type FinishedAttempt = AttemptBase & {
   points: number;
   toMark: number;
   student: { id: string; name: string };
+  passed: boolean;
+  passMark: number;
+  /** The module's lessons, for someone who didn't pass a course quiz. */
+  lessonsToReview: { id: number; title: string }[];
+  /** False when `questions` leaves out the correct answers. */
   showAnswers: boolean;
-  /** Empty when the answers can't be shown yet. */
+  /** Empty when not even the marks can be shown yet. */
   questions: (Question & {
     choice: number | null;
     text: string | null;

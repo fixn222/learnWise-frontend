@@ -6,7 +6,7 @@ import {
   useUpdate,
   type HttpError,
 } from "@refinedev/core";
-import { Check, Loader2, X } from "lucide-react";
+import { Check, CheckCircle2, Loader2, X, XCircle } from "lucide-react";
 import { Link, useParams } from "react-router";
 import { ConfirmButton } from "@/components/confirm-button";
 import { RichText, SectionCard } from "@/components/section-card";
@@ -143,7 +143,7 @@ const TakingQuiz = ({ attempt, endsAt, onFinished }: TakingProps) => {
                 <span className="flex items-start justify-between gap-4">
                   <span
                     id={`question-${question.id}`}
-                    className="min-w-0 whitespace-pre-line break-words leading-normal"
+                    className="min-w-0 whitespace-pre-wrap break-words leading-normal"
                   >
                     {index + 1}. {question.prompt}
                   </span>
@@ -240,6 +240,18 @@ const Result = ({ attempt }: { attempt: FinishedAttempt }) => {
         <p className="text-2xl font-bold">
           {attempt.score} / {attempt.points}
         </p>
+        {(attempt.passed || attempt.toMark === 0) && (
+          <p className="flex items-center gap-2 font-medium">
+            {attempt.passed ? (
+              <CheckCircle2 className="size-5 text-green-600" />
+            ) : (
+              <XCircle className="size-5 text-destructive" />
+            )}
+            {attempt.passed
+              ? `Passed. The pass mark is ${attempt.passMark}%.`
+              : `Not passed yet. The pass mark is ${attempt.passMark}%.`}
+          </p>
+        )}
         {attempt.toMark > 0 && (
           <p>
             {isStaff
@@ -251,9 +263,33 @@ const Result = ({ attempt }: { attempt: FinishedAttempt }) => {
 
       {!attempt.showAnswers && (
         <p className="text-muted-foreground">
-          You'll see the correct answers when the quiz closes, or after your last
-          attempt if it doesn't close.
+          {attempt.questions.length > 0
+            ? "You'll see the correct answers once you pass."
+            : "You'll see the correct answers when the quiz closes, or after your last attempt if it doesn't close."}
         </p>
+      )}
+
+      {!isStaff && attempt.lessonsToReview.length > 0 && (
+        <SectionCard title="Look at these lessons again before you retry">
+          <ul className="space-y-2">
+            {attempt.lessonsToReview.map((lesson) => (
+              <li key={lesson.id}>
+                <Link
+                  to={`/lessons/${lesson.id}`}
+                  className="font-medium underline-offset-4 hover:underline"
+                >
+                  {lesson.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </SectionCard>
+      )}
+
+      {!isStaff && attempt.passed && (
+        <Button asChild>
+          <Link to={`/classes/show/${attempt.quiz.classId}`}>Back to the course</Link>
+        </Button>
       )}
 
       <form
@@ -286,7 +322,7 @@ const Result = ({ attempt }: { attempt: FinishedAttempt }) => {
             key={question.id}
             title={
               <span className="flex items-start justify-between gap-4">
-                <span className="min-w-0 whitespace-pre-line break-words leading-normal">
+                <span className="min-w-0 whitespace-pre-wrap break-words leading-normal">
                   {index + 1}. {question.prompt}
                 </span>
                 <Badge variant={question.needsMarking ? "secondary" : "outline"}>
@@ -333,8 +369,11 @@ const Result = ({ attempt }: { attempt: FinishedAttempt }) => {
             ) : (
               <ul className="space-y-2">
                 {question.options.map((option, i) => {
-                  const isCorrect = i === question.correctOption;
                   const isChosen = i === question.choice;
+                  // Without the answer key, only their own right answers can be shown.
+                  const isCorrect = attempt.showAnswers
+                    ? i === question.correctOption
+                    : isChosen && question.awarded > 0;
                   return (
                     <li
                       key={i}

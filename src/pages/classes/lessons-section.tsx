@@ -2,9 +2,11 @@ import { useCreate, useDelete, useOne, useUpdate } from "@refinedev/core";
 import {
   CheckCircle2,
   Circle,
+  ListChecks,
   Pencil,
   Plus,
   Trash2,
+  Trophy,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { ConfirmButton } from "@/components/confirm-button";
@@ -16,9 +18,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useRefresh } from "@/hooks/use-refresh";
 import { useReorder } from "@/hooks/use-reorder";
+import { formatDate } from "@/lib/dates";
+import { stepsOf } from "@/lib/steps";
 import type {
   ClassContent,
   LessonSummary,
+  ModuleQuiz,
   ModuleSummary,
 } from "@/types/index.types";
 
@@ -107,6 +112,29 @@ const StaffLesson = ({
   );
 };
 
+const StaffQuiz = ({ quiz }: { quiz: ModuleQuiz }) => (
+  <li className="flex flex-wrap items-center justify-between gap-2 py-2">
+    <div className="flex min-w-0 items-center gap-2">
+      <ListChecks
+        className="size-5 shrink-0 text-muted-foreground"
+        aria-label="Quiz"
+      />
+      <Link
+        to={`/quizzes/${quiz.id}`}
+        className="truncate font-medium underline-offset-4 hover:underline"
+      >
+        {quiz.title}
+      </Link>
+      {quiz.status === "draft" && <Badge variant="outline">Draft</Badge>}
+    </div>
+    <Button variant="ghost" size="icon" asChild>
+      <Link to={`/quizzes/${quiz.id}/edit`} aria-label={`Edit ${quiz.title}`}>
+        <Pencil />
+      </Link>
+    </Button>
+  </li>
+);
+
 const StaffModule = ({
   module,
   moveButtons,
@@ -154,7 +182,7 @@ const StaffModule = ({
             size="icon"
             aria-label={`Delete ${module.title}`}
             title={`Delete ${module.title}?`}
-            description="This removes the module, all its lessons and files, and everyone's progress on them for good."
+            description="This removes the module, all its lessons, files and quizzes, and everyone's progress on them for good."
             confirmLabel="Delete module"
             onConfirm={() =>
               remove(
@@ -193,32 +221,62 @@ const StaffModule = ({
               }
             />
           ))}
+          {module.quizzes.map((quiz) => (
+            <StaffQuiz key={`quiz-${quiz.id}`} quiz={quiz} />
+          ))}
         </ul>
-        <TitleDialog
-          trigger={
-            <Button variant="outline" size="sm">
-              <Plus /> Add lesson
-            </Button>
-          }
-          heading={`Add a lesson to ${module.title}`}
-          description="It starts as a draft. Students see it once you publish it."
-          submitLabel="Create and edit"
-          onSubmit={(title) =>
-            create(
-              {
-                resource: `modules/${module.id}/lessons`,
-                values: { title },
-                successNotification: false,
-              },
-              {
-                onSuccess: ({ data }) => {
-                  refresh();
-                  navigate(`/lessons/${data.id}/edit`);
+        <div className="flex flex-wrap gap-2">
+          <TitleDialog
+            trigger={
+              <Button variant="outline" size="sm">
+                <Plus /> Add lesson
+              </Button>
+            }
+            heading={`Add a lesson to ${module.title}`}
+            description="It starts as a draft. Students see it once you publish it."
+            submitLabel="Create and edit"
+            onSubmit={(title) =>
+              create(
+                {
+                  resource: `modules/${module.id}/lessons`,
+                  values: { title },
+                  successNotification: false,
                 },
-              }
-            )
-          }
-        />
+                {
+                  onSuccess: ({ data }) => {
+                    refresh();
+                    navigate(`/lessons/${data.id}/edit`);
+                  },
+                }
+              )
+            }
+          />
+          <TitleDialog
+            trigger={
+              <Button variant="outline" size="sm">
+                <Plus /> Add quiz
+              </Button>
+            }
+            heading={`Add a quiz to ${module.title}`}
+            description="Learners have to pass it to finish the course. It starts as a draft."
+            submitLabel="Create and edit"
+            onSubmit={(title) =>
+              create(
+                {
+                  resource: `modules/${module.id}/quizzes`,
+                  values: { title },
+                  successNotification: false,
+                },
+                {
+                  onSuccess: ({ data }) => {
+                    refresh();
+                    navigate(`/quizzes/${data.id}/edit`);
+                  },
+                }
+              )
+            }
+          />
+        </div>
       </CardContent>
     </Card>
   );
@@ -281,13 +339,14 @@ export const StaffLessons = ({ classId }: { classId: number }) => {
   );
 };
 
-/** What students see: their progress, where to go next, and every lesson. */
+/** What students see: their progress, where to go next, and every lesson and quiz. */
 export const StudentLessons = ({ classId }: { classId: number }) => {
   const { result: content, query } = useContent(classId);
   const modules = content?.modules ?? [];
-  const lessons = modules.flatMap((module) => module.lessons);
-  const completed = lessons.filter((lesson) => lesson.completed).length;
-  const next = lessons.find((lesson) => !lesson.completed);
+  const steps = stepsOf(content);
+  const lessons = steps.filter((step) => step.kind === "lesson");
+  const quizzes = steps.filter((step) => step.kind === "quiz");
+  const next = steps.find((step) => !step.isDone);
 
   if (!query.isSuccess) return null;
 
@@ -297,22 +356,46 @@ export const StudentLessons = ({ classId }: { classId: number }) => {
         <h2 className="text-xl font-bold">Lessons</h2>
         {next && (
           <Button asChild>
-            <Link to={`/lessons/${next.id}`}>
-              {completed === 0 ? "Start learning" : "Continue learning"}
+            <Link to={next.path}>
+              {steps.some((step) => step.isDone)
+                ? "Continue learning"
+                : "Start learning"}
             </Link>
           </Button>
         )}
       </div>
 
-      {lessons.length === 0 ? (
+      {content?.completedAt && (
+        <Card className="border-green-600/40 bg-green-600/5">
+          <CardContent className="flex items-center gap-3">
+            <Trophy className="size-6 shrink-0 text-green-600" />
+            <div>
+              <p className="font-semibold">You've completed this course. Well done!</p>
+              <p className="text-sm text-muted-foreground">
+                Finished on {formatDate(content.completedAt)}.
+                {next && " New material has been added since then."}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {steps.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           There are no lessons here yet.
         </p>
       ) : (
-        <ProgressBar completed={completed} total={lessons.length} />
+        <ProgressBar
+          completed={lessons.filter((step) => step.isDone).length}
+          total={lessons.length}
+          passedQuizzes={quizzes.filter((step) => step.isDone).length}
+          quizzes={quizzes.length}
+        />
       )}
-      {lessons.length > 0 && !next && (
-        <p className="font-medium">You've completed every lesson. Well done!</p>
+      {!content?.completedAt && quizzes.length > 0 && (
+        <p className="text-sm text-muted-foreground">
+          Complete every lesson and pass every quiz to finish the course.
+        </p>
       )}
 
       {modules.map((module) => (
@@ -322,16 +405,21 @@ export const StudentLessons = ({ classId }: { classId: number }) => {
           </CardHeader>
           <CardContent>
             <ul className="divide-y">
-              {module.lessons.map((lesson) => (
-                <li key={lesson.id}>
+              {stepsOf({ id: classId, modules: [module], completedAt: null }).map((step) => (
+                <li key={step.path}>
                   <Link
-                    to={`/lessons/${lesson.id}`}
+                    to={step.path}
                     className="flex items-center gap-3 py-3 underline-offset-4 hover:underline"
                   >
-                    {lesson.completed ? (
+                    {step.isDone ? (
                       <CheckCircle2
                         className="size-5 shrink-0 text-green-600"
-                        aria-label="Completed"
+                        aria-label={step.kind === "quiz" ? "Passed" : "Completed"}
+                      />
+                    ) : step.kind === "quiz" ? (
+                      <ListChecks
+                        className="size-5 shrink-0 text-muted-foreground"
+                        aria-label="Quiz, not passed yet"
                       />
                     ) : (
                       <Circle
@@ -339,7 +427,7 @@ export const StudentLessons = ({ classId }: { classId: number }) => {
                         aria-label="Not completed"
                       />
                     )}
-                    {lesson.title}
+                    {step.title}
                   </Link>
                 </li>
               ))}

@@ -138,9 +138,11 @@ const InviteCode = ({ id, code }: { id: number; code: string }) => {
 const Roster = ({
   classId,
   lessonCount,
+  quizCount,
 }: {
   classId: number;
   lessonCount: number;
+  quizCount: number;
 }) => {
   const resource = `classes/${classId}/students`;
   const [search, setSearch] = useState("");
@@ -157,10 +159,15 @@ const Roster = ({
           header: "Progress",
           size: 180,
           cell: ({ row }) => (
-            <ProgressBar
-              completed={row.original.completedCount}
-              total={lessonCount}
-            />
+            <div className="space-y-1">
+              {row.original.completedAt && <Badge>Completed</Badge>}
+              <ProgressBar
+                completed={row.original.completedCount}
+                total={lessonCount}
+                passedQuizzes={row.original.passedQuizCount}
+                quizzes={quizCount}
+              />
+            </div>
           ),
         },
         {
@@ -196,7 +203,7 @@ const Roster = ({
           ),
         },
       ],
-      [invalidate, lessonCount, remove, resource]
+      [invalidate, lessonCount, quizCount, remove, resource]
     ),
     refineCoreProps: {
       resource,
@@ -384,7 +391,11 @@ const ClassTabs = ({
       </TabsContent>
       {!isStudent && (
         <TabsContent value="students">
-          <Roster classId={id} lessonCount={record.lessonCount} />
+          <Roster
+            classId={id}
+            lessonCount={record.lessonCount}
+            quizCount={record.quizCount}
+          />
         </TabsContent>
       )}
     </Tabs>

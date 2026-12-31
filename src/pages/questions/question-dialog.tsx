@@ -29,10 +29,17 @@ type QuestionFormProps = {
   question?: Question;
   /** Where new questions are created. */
   createPath: string;
+  /** Course quizzes are marked automatically, so they can't have short answers. */
+  autoMarkedOnly?: boolean;
   onDone: () => void;
 };
 
-const QuestionForm = ({ question, createPath, onDone }: QuestionFormProps) => {
+const QuestionForm = ({
+  question,
+  createPath,
+  autoMarkedOnly = false,
+  onDone,
+}: QuestionFormProps) => {
   const [type, setType] = useState<QuestionType>(question?.type ?? "multiple_choice");
   const [prompt, setPrompt] = useState(question?.prompt ?? "");
   const [points, setPoints] = useState(String(question?.points ?? 1));
@@ -107,7 +114,9 @@ const QuestionForm = ({ question, createPath, onDone }: QuestionFormProps) => {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {Object.entries(QUESTION_TYPES).map(([value, label]) => (
+              {Object.entries(QUESTION_TYPES)
+                .filter(([value]) => !autoMarkedOnly || value !== "short_answer")
+                .map(([value, label]) => (
                 <SelectItem key={value} value={value}>
                   {label}
                 </SelectItem>

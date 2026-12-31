@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useRefresh } from "@/hooks/use-refresh";
 import type { Identity } from "@/lib/auth-client";
+import { stepsOf } from "@/lib/steps";
 import {
   UserRole,
   type ClassContent,
@@ -70,10 +71,12 @@ const LessonNavigation = ({ lesson }: { lesson: LessonDetails }) => {
     resource: `classes/${lesson.class.id}`,
     id: "content",
   });
-  const lessons = content?.modules.flatMap((module) => module.lessons) ?? [];
-  const index = lessons.findIndex((item) => item.id === lesson.id);
-  const previous = index > 0 ? lessons[index - 1] : undefined;
-  const next = index >= 0 ? lessons[index + 1] : undefined;
+  const steps = stepsOf(content);
+  const index = steps.findIndex(
+    (step) => step.kind === "lesson" && step.id === lesson.id
+  );
+  const previous = index > 0 ? steps[index - 1] : undefined;
+  const next = index >= 0 ? steps[index + 1] : undefined;
 
   return (
     <nav
@@ -82,7 +85,7 @@ const LessonNavigation = ({ lesson }: { lesson: LessonDetails }) => {
     >
       {previous ? (
         <Button variant="outline" asChild>
-          <Link to={`/lessons/${previous.id}`}>
+          <Link to={previous.path}>
             <ArrowLeft /> {previous.title}
           </Link>
         </Button>
@@ -91,7 +94,7 @@ const LessonNavigation = ({ lesson }: { lesson: LessonDetails }) => {
       )}
       {next && (
         <Button variant="outline" asChild>
-          <Link to={`/lessons/${next.id}`}>
+          <Link to={next.path}>
             {next.title} <ArrowRight />
           </Link>
         </Button>

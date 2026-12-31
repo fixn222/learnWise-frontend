@@ -1,5 +1,6 @@
+import { useEffect } from "react";
 import { useCreate, useDelete, useGetIdentity, useList } from "@refinedev/core";
-import { Pencil } from "lucide-react";
+import { CheckCircle2, Pencil } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ConfirmButton } from "@/components/confirm-button";
 import { RecordLoader } from "@/components/form-page";
@@ -8,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useRefresh } from "@/hooks/use-refresh";
 import type { Identity } from "@/lib/auth-client";
-import { formatDateTime } from "@/lib/dates";
+import { formatDateTime, formatTime } from "@/lib/dates";
 import {
   UserRole,
   type AttemptSummary,
@@ -21,6 +22,11 @@ const Score = ({ attempt }: { attempt: AttemptSummary }) => (
     <Badge>
       {attempt.score} / {attempt.points}
     </Badge>
+    {attempt.passed !== undefined && (
+      <Badge variant={attempt.passed ? "secondary" : "outline"}>
+        {attempt.passed ? "Passed" : "Not passed"}
+      </Badge>
+    )}
     {attempt.toMark > 0 && <Badge variant="secondary">{attempt.toMark} to mark</Badge>}
   </span>
 );
@@ -37,7 +43,10 @@ const TakeQuiz = ({ quiz }: { quiz: QuizDetails }) => {
       description={
         quiz.timeLimitMinutes
           ? `You have ${quiz.timeLimitMinutes} minutes. The clock keeps running even if you close the page.`
-          : "Your answers are saved as you go. This uses one attempt."
+          : quiz.maxAttempts
+            ? "Your answers are saved as you go. This uses one attempt."
+            : "Your answers are saved as you go."
+
       }
       confirmLabel="Start now"
       onConfirm={() =>
@@ -55,8 +64,23 @@ const TakeQuiz = ({ quiz }: { quiz: QuizDetails }) => {
     </ConfirmButton>
   );
 
+  const refresh = useRefresh();
+  const { retryAt } = quiz;
+  // Shows the button by itself when the wait is over.
+  useEffect(() => {
+    if (!retryAt) return;
+    const wait = Math.max(1000, new Date(retryAt).getTime() - Date.now() + 500);
+    const timer = setTimeout(refresh, Math.min(wait, 2_147_483_647));
+    return () => clearTimeout(timer);
+  }, [retryAt, refresh]);
+
   return (
     <>
+      {quiz.passed && (
+        <p className="flex items-center gap-2 font-medium">
+          <CheckCircle2 className="size-5 text-green-600" /> You passed this quiz.
+        </p>
+      )}
       {quiz.currentAttemptId ? (
         <Button asChild>
           <Link to={`/attempts/${quiz.currentAttemptId}`}>Continue quiz</Link>
@@ -65,7 +89,11 @@ const TakeQuiz = ({ quiz }: { quiz: QuizDetails }) => {
         startButton(attempts.length > 0 ? "Try again" : "Start quiz")
       ) : (
         <p className="font-medium">
-          {quiz.closed ? "This quiz is closed." : "You have no attempts left."}
+          {quiz.closed
+            ? "This quiz is closed."
+            : !quiz.attemptsLeft
+              ? "You have no attempts left."
+              : retryAt && `You can try again after ${formatTime(retryAt)}.`}
         </p>
       )}
       {attempts.length > 0 && (
@@ -175,6 +203,7 @@ const QuizPage = ({ quiz }: { quiz: QuizDetails }) => {
   const facts = [
     `${questions} ${questions === 1 ? "question" : "questions"}`,
     `${points} points`,
+    `${quiz.passMark}% to pass`,
     quiz.timeLimitMinutes ? `${quiz.timeLimitMinutes} minutes` : "no time limit",
     quiz.maxAttempts
       ? `${quiz.maxAttempts} ${quiz.maxAttempts === 1 ? "attempt" : "attempts"}`
@@ -186,7 +215,10 @@ const QuizPage = ({ quiz }: { quiz: QuizDetails }) => {
 
   return (
     <article className="mx-auto w-full max-w-3xl space-y-6 pb-8">
-      <ClassLink {...quiz.class} tab="work" />
+      <ClassLink
+        {...quiz.class}
+        tab={quiz.moduleId === null ? "work" : undefined}
+      />
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
           <h1 className="page-title">{quiz.title}</h1>
