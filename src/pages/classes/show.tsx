@@ -1,15 +1,12 @@
 import { useMemo, useState } from "react";
 import {
-  useCreate,
   useDelete,
   useGetIdentity,
   useInvalidate,
-  useNotification,
   useUpdate,
 } from "@refinedev/core";
 import { useTable } from "@refinedev/react-table";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Copy, RefreshCw } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router";
 import { ConfirmButton } from "@/components/confirm-button";
 import { RecordLoader } from "@/components/form-page";
@@ -22,7 +19,6 @@ import { ShowView } from "@/components/refine-ui/views/show-view";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DAYS_OF_WEEK } from "@/constants";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useRefresh } from "@/hooks/use-refresh";
 import type { Identity } from "@/lib/auth-client";
@@ -31,109 +27,11 @@ import {
   UserRole,
   type ClassDetails,
   type EnrolledStudent,
-  type Schedule,
 } from "@/types/index.types";
 import { Discussions } from "@/pages/discussions/list";
 import { Announcements } from "./announcements";
 import { CourseStatus } from "./course-status";
-import { StaffCoursework, StudentCoursework } from "./coursework";
-import { Gradebook, MyGrades } from "./gradebook";
 import { StaffLessons, StudentLessons } from "./lessons-section";
-
-const WeeklySchedule = ({ schedules }: { schedules: Schedule[] }) => {
-  const sorted = [...schedules].sort(
-    (a, b) =>
-      DAYS_OF_WEEK.indexOf(a.day) - DAYS_OF_WEEK.indexOf(b.day) ||
-      a.startTime.localeCompare(b.startTime)
-  );
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Weekly schedule</CardTitle>
-      </CardHeader>
-      <CardContent>
-        {sorted.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No times set yet.</p>
-        ) : (
-          <ul className="space-y-2 text-sm">
-            {sorted.map((s) => (
-              <li
-                key={`${s.day}-${s.startTime}-${s.endTime}`}
-                className="flex justify-between gap-4"
-              >
-                <span className="font-medium">{s.day}</span>
-                <span>
-                  {s.startTime} – {s.endTime}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </CardContent>
-    </Card>
-  );
-};
-
-const InviteCode = ({ id, code }: { id: number; code: string }) => {
-  const { open } = useNotification();
-  const invalidate = useInvalidate();
-  const { mutate: replaceCode, mutation } = useCreate();
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(code);
-      open?.({ type: "success", message: "Invite code copied" });
-    } catch {
-      open?.({ type: "error", message: "Couldn't copy. Select the code instead." });
-    }
-  };
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Invite code</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <p className="font-mono text-2xl font-bold tracking-widest">{code}</p>
-        <p className="text-sm text-muted-foreground">
-          Learners choose &quot;Use an invite code&quot; on their My courses page and enter this code.
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={copy}>
-            <Copy /> Copy
-          </Button>
-          <ConfirmButton
-            variant="outline"
-            size="sm"
-            disabled={mutation.isPending}
-            title="Replace the invite code?"
-            description="The current code will stop working. Students already in the class stay in it."
-            confirmLabel="Replace code"
-            onConfirm={() =>
-              replaceCode(
-                {
-                  resource: `classes/${id}/invite-code`,
-                  values: {},
-                  successNotification: {
-                    type: "success",
-                    message: "New invite code ready",
-                  },
-                },
-                {
-                  onSuccess: () =>
-                    invalidate({ resource: "classes", invalidates: ["all"] }),
-                }
-              )
-            }
-          >
-            <RefreshCw /> Replace
-          </ConfirmButton>
-        </div>
-      </CardContent>
-    </Card>
-  );
-};
 
 const Roster = ({
   classId,
@@ -179,7 +77,7 @@ const Roster = ({
               variant="outline"
               size="sm"
               title={`Remove ${row.original.name}?`}
-              description="They'll lose access to this class. They can rejoin with the invite code."
+              description="They'll lose access to this course. Their progress is kept, and they can enrol again while it's published."
               confirmLabel="Remove"
               onConfirm={() =>
                 remove(
@@ -218,9 +116,9 @@ const Roster = ({
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-xl font-bold">Students</h2>
+        <h2 className="text-xl font-bold">Learners</h2>
         <SearchInput
-          placeholder="Search students"
+          placeholder="Search learners"
           onSearch={(value) => {
             setSearch(value);
             table.refineCore.setCurrentPage(1);
@@ -251,7 +149,7 @@ const LeaveButton = ({
       description={
         record.publishedAt
           ? "Your progress is kept, and you can enrol again at any time."
-          : "You'll need the invite code to join again."
+          : "Your progress is kept, but this course is hidden, so you can't enrol again for now."
       }
       confirmLabel="Leave course"
       onConfirm={() =>
@@ -323,8 +221,8 @@ const DeleteClassButton = ({ record }: { record: ClassDetails }) => {
       variant="destructive"
       disabled={mutation.isPending}
       title={`Delete ${record.name}?`}
-      description="This removes the class, its lessons, assignments, quizzes, grades and discussions, and everyone's enrollment for good. To keep its records, edit it and set the status to Archived."
-      confirmLabel="Delete class"
+      description="This removes the course, its lessons, quizzes and discussions, and everyone's progress for good. Certificates people earned stay valid. To keep its records, edit it and set the status to Archived."
+      confirmLabel="Delete course"
       onConfirm={() =>
         deleteClass(
           { resource: "classes", id: record.id },
@@ -348,11 +246,9 @@ const ClassTabs = ({
   const [params, setParams] = useSearchParams();
   const tabs = {
     lessons: "Lessons",
-    work: "Assignments and quizzes",
     announcements: "Announcements",
     discussions: "Discussions",
-    grades: "Grades",
-    ...(isStudent ? {} : { students: "Students" }),
+    ...(isStudent ? {} : { students: "Learners" }),
   };
   const requested = params.get("tab") ?? "";
   const { id } = record;
@@ -373,21 +269,11 @@ const ClassTabs = ({
       <TabsContent value="lessons">
         {isStudent ? <StudentLessons classId={id} /> : <StaffLessons classId={id} />}
       </TabsContent>
-      <TabsContent value="work">
-        {isStudent ? (
-          <StudentCoursework classId={id} />
-        ) : (
-          <StaffCoursework classId={id} />
-        )}
-      </TabsContent>
       <TabsContent value="announcements">
         <Announcements classId={id} canPost={!isStudent} />
       </TabsContent>
       <TabsContent value="discussions">
         <Discussions classId={id} />
-      </TabsContent>
-      <TabsContent value="grades">
-        {isStudent ? <MyGrades classId={id} /> : <Gradebook classId={id} />}
       </TabsContent>
       {!isStudent && (
         <TabsContent value="students">
@@ -449,41 +335,30 @@ const ClassPage = ({ record }: { record: ClassDetails }) => {
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>About this course</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <p className="whitespace-pre-line text-sm">{record.description}</p>
-            <dl className="grid gap-4 text-sm sm:grid-cols-3">
-              <div>
-                <dt className="text-muted-foreground">Instructor</dt>
-                <dd className="font-medium">{record.teacher?.name}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">Subject</dt>
-                <dd className="font-medium">
-                  {record.subject?.name} ({record.subject?.code})
-                </dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">Department</dt>
-                <dd className="font-medium">{record.department?.name}</dd>
-              </div>
-            </dl>
-          </CardContent>
-        </Card>
-
-        <div className="space-y-4">
-          {record.schedules.length > 0 && (
-            <WeeklySchedule schedules={record.schedules} />
-          )}
-          {record.inviteCode && (
-            <InviteCode id={record.id} code={record.inviteCode} />
-          )}
-        </div>
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>About this course</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <p className="whitespace-pre-line text-sm">{record.description}</p>
+          <dl className="grid gap-4 text-sm sm:grid-cols-3">
+            <div>
+              <dt className="text-muted-foreground">Instructor</dt>
+              <dd className="font-medium">{record.teacher?.name}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Subject</dt>
+              <dd className="font-medium">
+                {record.subject?.name} ({record.subject?.code})
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Department</dt>
+              <dd className="font-medium">{record.department?.name}</dd>
+            </div>
+          </dl>
+        </CardContent>
+      </Card>
 
       {identity && <ClassTabs record={record} isStudent={isStudent} />}
     </ShowView>

@@ -1,5 +1,4 @@
 import * as z from "zod";
-import { DAYS_OF_WEEK } from "@/constants";
 
 const codeSchema = z
   .string()
@@ -25,19 +24,8 @@ export const subjectSchema = departmentSchema.extend({
 export const userSchema = z.object({
   name: z.string().trim().min(2, "Name must be at least 2 characters").max(100),
   email: z.string().email("Invalid email address"),
-  role: z.enum(["admin", "teacher", "student"]),
+  role: z.enum(["admin", "student"]),
 });
-
-const scheduleSchema = z
-  .object({
-    day: z.enum(DAYS_OF_WEEK),
-    startTime: z.string().min(1, "Start time is required"),
-    endTime: z.string().min(1, "End time is required"),
-  })
-  .refine((s) => !s.startTime || !s.endTime || s.startTime < s.endTime, {
-    path: ["endTime"],
-    message: "Must be after the start time",
-  });
 
 export const classSchema = z.object({
   name: z
@@ -61,7 +49,6 @@ export const classSchema = z.object({
     .nullable(),
   status: z.enum(["active", "inactive", "archived"]),
   bannerUrl: z.string().nullish(),
-  schedules: z.array(scheduleSchema).optional(),
 });
 
 export const lessonSchema = z.object({
@@ -89,27 +76,10 @@ const numberText = (min: number, max: number) =>
     return /^\d+$/.test(value) && number >= min && number <= max;
   }, `Enter a whole number from ${min} to ${max}`);
 
-const workTitle = z
-  .string()
-  .trim()
-  .min(2, "Title must be at least 2 characters")
-  .max(255);
-const instructions = z.string().max(200_000, "These instructions are too long.");
-
-export const assignmentSchema = z.object({
-  title: workTitle,
-  instructions,
-  points: numberText(1, 1000),
-  dueAt: z.string(),
-  status: z.enum(["draft", "published"]),
-});
-
 export const quizSchema = z.object({
-  title: workTitle,
-  instructions,
+  title: z.string().trim().min(2, "Title must be at least 2 characters").max(255),
+  instructions: z.string().max(200_000, "These instructions are too long."),
   timeLimitMinutes: z.union([z.literal(""), numberText(1, 600)]),
-  maxAttempts: z.union([z.literal(""), numberText(1, 100)]),
-  closesAt: z.string(),
   passMark: numberText(1, 100),
   retryWaitMinutes: numberText(0, 10_080),
   shuffle: z.boolean(),

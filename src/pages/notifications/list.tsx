@@ -1,10 +1,7 @@
 import { useState } from "react";
 import { useList, useOne, useUpdate } from "@refinedev/core";
 import {
-  Award,
   BookOpen,
-  ClipboardList,
-  Clock,
   Megaphone,
   MessageSquare,
   Timer,
@@ -29,12 +26,7 @@ const PAGE_SIZE = 20;
 const KINDS: Record<Notification["kind"], { icon: LucideIcon; path: string }> = {
   announcement: { icon: Megaphone, path: "" },
   lesson: { icon: BookOpen, path: "lessons" },
-  assignment: { icon: ClipboardList, path: "assignments" },
-  assignment_grade: { icon: Award, path: "assignments" },
-  assignment_due: { icon: Clock, path: "assignments" },
   quiz: { icon: Timer, path: "quizzes" },
-  quiz_grade: { icon: Award, path: "quizzes" },
-  quiz_due: { icon: Clock, path: "quizzes" },
   discussion: { icon: MessageSquare, path: "discussions" },
   reply: { icon: MessageSquare, path: "discussions" },
 };
@@ -130,7 +122,6 @@ const Notifications = () => {
                         </span>
                         <span className="block text-sm text-muted-foreground">
                           {item.class.name}
-                          {item.dueAt && `, due ${formatDateTime(item.dueAt)}`}
                         </span>
                         <span className="block text-sm text-muted-foreground">
                           {formatDateTime(item.createdAt)}

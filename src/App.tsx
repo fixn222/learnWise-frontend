@@ -20,7 +20,7 @@ import CourseList from "./pages/courses/list.tsx";
 import CourseShow from "./pages/courses/show.tsx";
 import CertificatesList from "./pages/certificates/list.tsx";
 import CertificateShow from "./pages/certificates/show.tsx";
-import { Award, BookOpen, Building2, CalendarDays, CircleHelp, Compass, GraduationCap, Users } from "lucide-react";
+import { Award, BookOpen, Building2, Compass, GraduationCap, Users } from "lucide-react";
 import { SiteLayout } from "./components/site-layout";
 import SubjectsList from "./pages/subjects/list.tsx";
 import { SubjectCreate, SubjectEdit } from "./pages/subjects/form.tsx";
@@ -33,13 +33,10 @@ import UsersList from "./pages/users/list.tsx";
 import { UserCreate, UserEdit } from "./pages/users/form.tsx";
 import ClassesList from "./pages/classes/list.tsx";
 import LessonShow from "./pages/lessons/show.tsx";
-import AssignmentShow from "./pages/assignments/show.tsx";
 import QuizShow from "./pages/quizzes/show.tsx";
 import AttemptShow from "./pages/quizzes/attempt.tsx";
-import CalendarPage from "./pages/calendar/index.tsx";
 import DiscussionShow from "./pages/discussions/show.tsx";
 import Notifications from "./pages/notifications/list.tsx";
-import QuestionBank from "./pages/questions/list.tsx";
 import ClassShow from "./pages/classes/show.tsx";
 import { ClassCreate, ClassEdit } from "./pages/classes/form.tsx";
 import ResetPassword from "./pages/auth/reset-password.tsx";
@@ -67,7 +64,6 @@ const guard = (resource: string, action: string, page: React.ReactNode) => (
 
 // The text editor is large, so these pages only load when needed.
 const LessonEdit = lazy(() => import("./pages/lessons/edit.tsx"));
-const AssignmentEdit = lazy(() => import("./pages/assignments/edit.tsx"));
 const QuizEdit = lazy(() => import("./pages/quizzes/edit.tsx"));
 
 const editor = (page: React.ReactNode) =>
@@ -135,16 +131,6 @@ function App() {
                   name: "certificates",
                   list: "/certificates",
                   meta: { label: "Certificates", icon: <Award /> },
-                },
-                {
-                  name: "calendar",
-                  list: "/calendar",
-                  meta: { label: "Calendar", icon: <CalendarDays /> },
-                },
-                {
-                  name: "questions",
-                  list: "/question-bank",
-                  meta: { label: "Question bank", icon: <CircleHelp /> },
                 },
                 {
                   name: "users",
@@ -221,21 +207,11 @@ function App() {
                     />
                     <Route path="lessons/:id" element={<LessonShow />} />
                     <Route path="lessons/:id/edit" element={editor(<LessonEdit />)} />
-                    <Route path="assignments/:id" element={<AssignmentShow />} />
-                    <Route
-                      path="assignments/:id/edit"
-                      element={editor(<AssignmentEdit />)}
-                    />
                     <Route path="quizzes/:id" element={<QuizShow />} />
                     <Route path="quizzes/:id/edit" element={editor(<QuizEdit />)} />
                     <Route path="discussions/:id" element={<DiscussionShow />} />
                     <Route path="notifications" element={<Notifications />} />
-                    <Route path="calendar" element={<CalendarPage />} />
                     <Route path="attempts/:id" element={<AttemptShow />} />
-                    <Route
-                      path="question-bank"
-                      element={guard("questions", "list", <QuestionBank />)}
-                    />
                     <Route path="users">
                       <Route
                         index

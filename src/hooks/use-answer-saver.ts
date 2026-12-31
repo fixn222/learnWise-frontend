@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, sendJson } from "@/lib/api";
 
-export type Answer = { questionId: number; choice?: number | null; text?: string };
+export type Answer = { questionId: number; choice: number | null };
 
 const RETRY_MS = 3000;
 
 /**
- * Saves quiz answers while the student works. Only one request runs at a time, so an older
+ * Saves quiz answers while the learner works. Only one request runs at a time, so an older
  * answer can never arrive after a newer one and replace it.
  */
 export const useAnswerSaver = (attemptId: number, onFinished: () => void) => {
@@ -45,18 +45,17 @@ export const useAnswerSaver = (attemptId: number, onFinished: () => void) => {
     flush();
   }, [attemptId, onFinished]);
 
-  /** Saves after a pause, or at once if `delay` is 0. */
   const save = useCallback(
-    (answer: Answer, delay = 0) => {
+    (answer: Answer) => {
       waiting.current.set(answer.questionId, answer);
       setStatus("saving");
       window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(flush, delay);
+      timer.current = window.setTimeout(flush, 0);
     },
     [flush]
   );
 
-  // Sends what's left when the student goes to another page.
+  // Sends what's left when the learner goes to another page.
   useEffect(
     () => () => {
       flush();

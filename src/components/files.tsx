@@ -9,24 +9,22 @@ import {
   fileUrl,
   formatFileSize,
   MAX_FILE_SIZE,
-  type FileResource,
 } from "@/lib/files";
 import { uploadFile } from "@/lib/upload";
 import type { StoredFile } from "@/types/index.types";
 
 type FileListProps = {
   files: StoredFile[];
-  resource: FileResource;
   /** Adds a button to remove each file. */
   onRemove?: (file: StoredFile) => void;
 };
 
-export const FileList = ({ files, resource, onRemove }: FileListProps) => (
+export const FileList = ({ files, onRemove }: FileListProps) => (
   <ul className="space-y-2">
     {files.map((file) => (
       <li key={file.id} className="flex items-center justify-between gap-2">
         <a
-          href={fileUrl(resource, file.id)}
+          href={fileUrl(file.id)}
           target="_blank"
           rel="noopener"
           className="inline-flex min-w-0 items-center gap-2 underline-offset-4 hover:underline"
@@ -57,13 +55,12 @@ export const FileList = ({ files, resource, onRemove }: FileListProps) => (
 
 type FileManagerProps = {
   files: StoredFile[];
-  resource: FileResource;
   /** API path that new files are sent to. */
   uploadPath: string;
 };
 
 /** Adds and removes files. Each change is saved straight away. */
-export const FileManager = ({ files, resource, uploadPath }: FileManagerProps) => {
+export const FileManager = ({ files, uploadPath }: FileManagerProps) => {
   const input = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
   const { open } = useNotification();
@@ -96,10 +93,9 @@ export const FileManager = ({ files, resource, uploadPath }: FileManagerProps) =
       {files.length > 0 && (
         <FileList
           files={files}
-          resource={resource}
           onRemove={(file) =>
             remove(
-              { resource, id: file.id, successNotification: false },
+              { resource: "files", id: file.id, successNotification: false },
               { onSuccess: refresh }
             )
           }

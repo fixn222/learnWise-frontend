@@ -1,21 +1,15 @@
-import { GraduationCap, School, ShieldCheck } from "lucide-react";
+import { GraduationCap, ShieldCheck } from "lucide-react";
 
 export const USER_ROLES = {
   STUDENT: "student",
-  TEACHER: "teacher",
   ADMIN: "admin",
 };
 
 export const ROLE_OPTIONS = [
   {
     value: USER_ROLES.STUDENT,
-    label: "Student",
+    label: "Learner",
     icon: GraduationCap,
-  },
-  {
-    value: USER_ROLES.TEACHER,
-    label: "Teacher",
-    icon: School,
   },
   {
     value: USER_ROLES.ADMIN,
@@ -50,13 +44,3 @@ export const API_ORIGIN = (
   import.meta.env.VITE_API_URL || "http://localhost:8000"
 ).replace(/\/+$/, "");
 export const BACKEND_BASE_URL = `${API_ORIGIN}/api/`;
-
-export const DAYS_OF_WEEK = [
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-  "Sunday",
-] as const;

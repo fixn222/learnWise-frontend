@@ -35,7 +35,7 @@ export const Announcements = ({ classId, canPost }: AnnouncementsProps) => {
               </Button>
             }
             heading="New announcement"
-            description="Every student in this class is notified."
+            description="Everyone in this course is notified."
             submitLabel="Post announcement"
             resource={`classes/${classId}/announcements`}
           />

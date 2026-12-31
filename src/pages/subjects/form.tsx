@@ -50,7 +50,7 @@ const SubjectForm = ({ record }: { record?: Subject }) => {
   return (
     <FormPage
       title={record ? "Edit subject" : "Create a subject"}
-      description="Classes are created from subjects."
+      description="Every course belongs to a subject."
     >
       <Form {...form}>
         <form

@@ -10,7 +10,7 @@ type UploadWidgetProps = {
   onUploadingChange?: (isUploading: boolean) => void;
 };
 
-/** Picks and uploads a class banner. */
+/** Picks and uploads a course banner. */
 const UploadWidget = ({
   value,
   onChange,

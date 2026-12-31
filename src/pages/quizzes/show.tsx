@@ -27,7 +27,6 @@ const Score = ({ attempt }: { attempt: AttemptSummary }) => (
         {attempt.passed ? "Passed" : "Not passed"}
       </Badge>
     )}
-    {attempt.toMark > 0 && <Badge variant="secondary">{attempt.toMark} to mark</Badge>}
   </span>
 );
 
@@ -43,10 +42,7 @@ const TakeQuiz = ({ quiz }: { quiz: QuizDetails }) => {
       description={
         quiz.timeLimitMinutes
           ? `You have ${quiz.timeLimitMinutes} minutes. The clock keeps running even if you close the page.`
-          : quiz.maxAttempts
-            ? "Your answers are saved as you go. This uses one attempt."
-            : "Your answers are saved as you go."
-
+          : "Your answers are saved as you go."
       }
       confirmLabel="Start now"
       onConfirm={() =>
@@ -89,11 +85,7 @@ const TakeQuiz = ({ quiz }: { quiz: QuizDetails }) => {
         startButton(attempts.length > 0 ? "Try again" : "Start quiz")
       ) : (
         <p className="font-medium">
-          {quiz.closed
-            ? "This quiz is closed."
-            : !quiz.attemptsLeft
-              ? "You have no attempts left."
-              : retryAt && `You can try again after ${formatTime(retryAt)}.`}
+          {retryAt && `You can try again after ${formatTime(retryAt)}.`}
         </p>
       )}
       {attempts.length > 0 && (
@@ -160,7 +152,7 @@ const Results = ({ quiz }: { quiz: QuizDetails }) => {
                       to={`/attempts/${attempt.id}`}
                       aria-label={`Open ${attempt.student.name}'s attempt ${attempt.number}`}
                     >
-                      {attempt.toMark > 0 ? "Mark" : "Open"}
+                      Open
                     </Link>
                   </Button>
                 </>
@@ -170,7 +162,7 @@ const Results = ({ quiz }: { quiz: QuizDetails }) => {
                 size="sm"
                 aria-label={`Remove ${attempt.student.name}'s attempt ${attempt.number}`}
                 title={`Remove this attempt by ${attempt.student.name}?`}
-                description="The answers and score are deleted, and they can take the quiz again. Use this if something went wrong for them."
+                description="The answers and score are deleted, and they can take the quiz again without waiting. Use this if something went wrong for them."
                 confirmLabel="Remove attempt"
                 onConfirm={() =>
                   remove(
@@ -205,26 +197,18 @@ const QuizPage = ({ quiz }: { quiz: QuizDetails }) => {
     `${points} points`,
     `${quiz.passMark}% to pass`,
     quiz.timeLimitMinutes ? `${quiz.timeLimitMinutes} minutes` : "no time limit",
-    quiz.maxAttempts
-      ? `${quiz.maxAttempts} ${quiz.maxAttempts === 1 ? "attempt" : "attempts"}`
-      : "unlimited attempts",
-    ...(quiz.closesAt
-      ? [`${quiz.closed ? "closed" : "closes"} ${formatDateTime(quiz.closesAt)}`]
-      : []),
+    "unlimited attempts",
   ];
 
   return (
     <article className="mx-auto w-full max-w-3xl space-y-6 pb-8">
-      <ClassLink
-        {...quiz.class}
-        tab={quiz.moduleId === null ? "work" : undefined}
-      />
+      <ClassLink {...quiz.class} />
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
           <h1 className="page-title">{quiz.title}</h1>
           <p className="text-sm text-muted-foreground">{facts.join(" · ")}</p>
           {quiz.status === "draft" && (
-            <Badge variant="outline">Draft: students can't see this yet</Badge>
+            <Badge variant="outline">Draft: learners can't see this yet</Badge>
           )}
         </div>
         {identity && !isStudent && (

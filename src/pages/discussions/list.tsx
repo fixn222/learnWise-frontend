@@ -12,7 +12,7 @@ import type { DiscussionSummary } from "@/types/index.types";
 
 const PAGE_SIZE = 20;
 
-/** The discussions of one class, the most recently active first. */
+/** The discussions of one course, the most recently active first. */
 export const Discussions = ({ classId }: { classId: number }) => {
   const [page, setPage] = useState(1);
   const { result, query } = useList<DiscussionSummary>({
@@ -32,7 +32,7 @@ export const Discussions = ({ classId }: { classId: number }) => {
             </Button>
           }
           heading="Start a discussion"
-          description="Everyone in this class can read it and reply."
+          description="Everyone in this course can read it and reply."
           submitLabel="Post"
           resource={`classes/${classId}/discussions`}
         />
