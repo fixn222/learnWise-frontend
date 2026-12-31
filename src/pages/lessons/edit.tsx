@@ -203,7 +203,7 @@ const LessonForm = ({ lesson }: { lesson: LessonDetails }) => {
                   <SelectContent>
                     <SelectItem value="draft">Draft: only you can see it</SelectItem>
                     <SelectItem value="published">
-                      Published: students can see it
+                      Published: learners can see it
                     </SelectItem>
                   </SelectContent>
                 </Select>
@@ -222,7 +222,6 @@ const LessonForm = ({ lesson }: { lesson: LessonDetails }) => {
       <SectionCard title="Files">
         <FileManager
           files={lesson.files}
-          resource="files"
           uploadPath={`lessons/${lesson.id}/files`}
         />
       </SectionCard>

@@ -14,7 +14,7 @@ export const SectionCard = ({ title, children }: SectionCardProps) => (
   </Card>
 );
 
-/** Goes back to one tab of a class page. */
+/** Goes back to one tab of a course page. */
 export const ClassLink = ({
   id,
   name,

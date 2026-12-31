@@ -11,7 +11,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { certificatePath } from "@/lib/certificates";
 import { stepPath } from "@/lib/steps";
 import type { ClassDetails } from "@/types/index.types";
-import { JoinClassDialog } from "./join-dialog";
 
 const PAGE_SIZE = 12;
 
@@ -81,7 +80,6 @@ export const MyCourses = () => {
         <Button asChild>
           <Link to="/courses">Explore courses</Link>
         </Button>
-        <JoinClassDialog />
       </ListIntro>
       {query.isSuccess && courses.length === 0 && (
         <p className="text-muted-foreground">

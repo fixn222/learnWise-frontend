@@ -20,7 +20,7 @@ import { UserRole, type ClassDetails } from "@/types/index.types";
 import { CourseStatus } from "./course-status";
 import { MyCourses } from "./my-courses";
 
-const ManageCourses = ({ isAdmin }: { isAdmin: boolean }) => {
+const ManageCourses = () => {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const canManage = useCanManage("classes");
@@ -85,7 +85,7 @@ const ManageCourses = ({ isAdmin }: { isAdmin: boolean }) => {
       <Breadcrumb />
       <ListIntro
         title="Manage courses"
-        description={isAdmin ? "Every course, published or not." : "The courses you teach."}
+        description="Every course, published or not."
       >
         <SearchInput
           placeholder="Search by course or subject"
@@ -117,7 +117,7 @@ const ClassesList = () => {
   const { data: identity } = useGetIdentity<Identity>();
   if (!identity) return null;
   if (identity.role === UserRole.STUDENT) return <MyCourses />;
-  return <ManageCourses isAdmin={identity.role === UserRole.ADMIN} />;
+  return <ManageCourses />;
 };
 
 export default ClassesList;

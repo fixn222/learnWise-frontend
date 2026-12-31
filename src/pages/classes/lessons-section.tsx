@@ -70,8 +70,8 @@ const StaffLesson = ({
                 successNotification: {
                   type: "success",
                   message: isDraft
-                    ? `${lesson.title} is now visible to students`
-                    : `${lesson.title} is hidden from students`,
+                    ? `${lesson.title} is now visible to learners`
+                    : `${lesson.title} is hidden from learners`,
                 },
               },
               { onSuccess: refresh }
@@ -164,7 +164,7 @@ const StaffModule = ({
               </Button>
             }
             heading="Rename module"
-            description="Students see this name on the class page."
+            description="Learners see this name on the course page."
             submitLabel="Save"
             initialTitle={module.title}
             onSubmit={(title) =>
@@ -235,7 +235,7 @@ const StaffModule = ({
               </Button>
             }
             heading={`Add a lesson to ${module.title}`}
-            description="It starts as a draft. Students see it once you publish it."
+            description="It starts as a draft. Learners see it once you publish it."
             submitLabel="Create and edit"
             onSubmit={(title) =>
               create(
@@ -284,7 +284,7 @@ const StaffModule = ({
   );
 };
 
-/** Lets teachers build a class out of modules and lessons. */
+/** Lets admins build a course out of modules and lessons. */
 export const StaffLessons = ({ classId }: { classId: number }) => {
   const { result: content, query } = useContent(classId);
   const refresh = useRefresh();
@@ -341,7 +341,7 @@ export const StaffLessons = ({ classId }: { classId: number }) => {
   );
 };
 
-/** What students see: their progress, where to go next, and every lesson and quiz. */
+/** What learners see: their progress, where to go next, and every lesson and quiz. */
 export const StudentLessons = ({ classId }: { classId: number }) => {
   const { result: content, query } = useContent(classId);
   const modules = content?.modules ?? [];

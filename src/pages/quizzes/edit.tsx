@@ -6,7 +6,7 @@ import type { z } from "zod";
 import { RecordLoader, SubmitButton } from "@/components/form-page";
 import { RichTextEditor } from "@/components/rich-text-editor";
 import { ClassLink } from "@/components/section-card";
-import { DeleteWork, StatusField } from "@/components/work-form";
+import { DeleteQuiz, StatusField } from "./form-parts";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -20,7 +20,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { useRefresh } from "@/hooks/use-refresh";
-import { fromDateInput, toDateInput } from "@/lib/dates";
 import { quizSchema } from "@/lib/schema";
 import type { QuizDetails } from "@/types/index.types";
 import { QuizQuestions } from "./questions";
@@ -30,7 +29,6 @@ type Values = z.infer<typeof quizSchema>;
 const numberOrNull = (value: string) => (value === "" ? null : Number(value));
 
 const QuizForm = ({ quiz }: { quiz: QuizDetails }) => {
-  const isInModule = quiz.moduleId !== null;
   const refresh = useRefresh();
   const form = useForm<QuizDetails, HttpError, Values>({
     resolver: zodResolver(quizSchema),
@@ -49,8 +47,6 @@ const QuizForm = ({ quiz }: { quiz: QuizDetails }) => {
       title: quiz.title,
       instructions: quiz.instructions,
       timeLimitMinutes: quiz.timeLimitMinutes?.toString() ?? "",
-      maxAttempts: quiz.maxAttempts?.toString() ?? "",
-      closesAt: toDateInput(quiz.closesAt),
       passMark: String(quiz.passMark),
       retryWaitMinutes: String(quiz.retryWaitMinutes),
       shuffle: quiz.shuffle,
@@ -59,12 +55,10 @@ const QuizForm = ({ quiz }: { quiz: QuizDetails }) => {
   });
 
   const onSubmit = (values: Values) => {
-    // The form keeps what was typed; the API wants numbers and a full date.
+    // The form keeps what was typed; the API wants numbers.
     const body = {
       ...values,
       timeLimitMinutes: numberOrNull(values.timeLimitMinutes),
-      maxAttempts: numberOrNull(values.maxAttempts),
-      closesAt: fromDateInput(values.closesAt),
       passMark: Number(values.passMark),
       retryWaitMinutes: Number(values.retryWaitMinutes),
     } as unknown as Values;
@@ -144,42 +138,11 @@ const QuizForm = ({ quiz }: { quiz: QuizDetails }) => {
               </FormItem>
             )}
           />
-          {!isInModule && (
-            <>
-              <FormField
-                control={form.control}
-                name="maxAttempts"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Attempts allowed</FormLabel>
-                    <FormControl>
-                      <Input inputMode="numeric" placeholder="No limit" {...field} />
-                    </FormControl>
-                    <FormDescription>The best one counts.</FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="closesAt"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Closes (optional)</FormLabel>
-                    <FormControl>
-                      <Input type="datetime-local" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </>
-          )}
         </div>
         <p className="text-sm text-muted-foreground">
-          {isInModule
-            ? "Learners have to pass this quiz to finish the course, so they can try as often as they need. They see which answers were wrong, and the correct ones once they pass."
-            : "Students see the correct answers once the quiz closes. Without a closing time, they see them after their last attempt."}
+          Learners have to pass this quiz to finish the course, so they can try as
+          often as they need. They see which answers were wrong, and the correct
+          ones once they pass.
         </p>
         <FormField
           control={form.control}
@@ -189,7 +152,7 @@ const QuizForm = ({ quiz }: { quiz: QuizDetails }) => {
               <FormControl>
                 <Switch checked={field.value} onCheckedChange={field.onChange} />
               </FormControl>
-              <FormLabel>Give each student a random question order</FormLabel>
+              <FormLabel>Give each learner a random question order</FormLabel>
             </FormItem>
           )}
         />
@@ -213,16 +176,12 @@ const QuizEdit = () => {
       {(quiz) => (
         <div key={quiz.id} className="mx-auto w-full max-w-3xl space-y-6 pb-8">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <ClassLink
-              {...quiz.class}
-              tab={quiz.moduleId === null ? "work" : undefined}
-            />
+            <ClassLink {...quiz.class} />
             <div className="flex gap-2">
               <Button variant="outline" size="sm" asChild>
                 <Link to={`/quizzes/${quiz.id}`}>View quiz</Link>
               </Button>
-              <DeleteWork
-                resource="quizzes"
+              <DeleteQuiz
                 id={quiz.id}
                 title={quiz.title}
                 classId={quiz.class.id}

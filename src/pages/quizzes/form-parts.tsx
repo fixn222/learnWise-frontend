@@ -29,22 +29,21 @@ export const StatusField = ({ value, onChange }: StatusFieldProps) => (
         </SelectTrigger>
       </FormControl>
       <SelectContent>
-        <SelectItem value="draft">Draft: only you can see it</SelectItem>
-        <SelectItem value="published">Published: students can see it</SelectItem>
+        <SelectItem value="draft">Draft: only admins can see it</SelectItem>
+        <SelectItem value="published">Published: learners can see it</SelectItem>
       </SelectContent>
     </Select>
     <FormMessage />
   </FormItem>
 );
 
-type DeleteWorkProps = {
-  resource: "assignments" | "quizzes";
+type DeleteQuizProps = {
   id: number;
   title: string;
   classId: number;
 };
 
-export const DeleteWork = ({ resource, id, title, classId }: DeleteWorkProps) => {
+export const DeleteQuiz = ({ id, title, classId }: DeleteQuizProps) => {
   const navigate = useNavigate();
   const refresh = useRefresh();
   const { mutate, mutation } = useDelete();
@@ -55,18 +54,18 @@ export const DeleteWork = ({ resource, id, title, classId }: DeleteWorkProps) =>
       size="sm"
       disabled={mutation.isPending}
       title={`Delete ${title}?`}
-      description="This also removes everything students handed in for it, and their grades, for good. To keep them, change it back to a draft instead."
+      description="This also removes everyone's attempts at it for good. To keep them, change it back to a draft instead."
       confirmLabel="Delete for good"
       onConfirm={() =>
         mutate(
           {
-            resource,
+            resource: "quizzes",
             id,
             successNotification: { type: "success", message: `${title} was deleted` },
           },
           {
             onSuccess: () => {
-              navigate(`/classes/show/${classId}?tab=work`);
+              navigate(`/classes/show/${classId}`);
               refresh();
             },
           }

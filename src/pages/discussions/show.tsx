@@ -241,7 +241,7 @@ const DiscussionPage = ({ discussion }: { discussion: DiscussionDetails }) => {
       )}
       {!canPost && (
         <p className="text-sm text-muted-foreground">
-          Your teacher locked this discussion, so you can't reply.
+          An admin locked this discussion, so you can't reply.
         </p>
       )}
     </article>

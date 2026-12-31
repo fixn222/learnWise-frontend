@@ -1,5 +1,3 @@
-import type { DAYS_OF_WEEK } from "@/constants";
-
 export type Subject = {
   id: number;
   name: string;
@@ -30,7 +28,6 @@ export type GetOneResponse<T = unknown> = {
 
 export enum UserRole {
   STUDENT = "student",
-  TEACHER = "teacher",
   ADMIN = "admin",
 }
 
@@ -45,12 +42,6 @@ export type User = {
   image?: string;
   imageCldPubId?: string;
   department?: string;
-};
-
-export type Schedule = {
-  day: (typeof DAYS_OF_WEEK)[number];
-  startTime: string;
-  endTime: string;
 };
 
 export type Department = {
@@ -98,7 +89,6 @@ export type ClassDetails = {
   name: string;
   description: string;
   status: "active" | "inactive" | "archived";
-  capacity: number;
   studentCount: number;
   lessonCount: number;
   /** Quizzes that have to be passed to finish the course. */
@@ -121,8 +111,6 @@ export type ClassDetails = {
   subject?: Subject;
   teacher?: User;
   department?: Department;
-  schedules: Schedule[];
-  inviteCode?: string;
 };
 
 export type SignUpPayload = {
@@ -213,79 +201,7 @@ export type EnrolledStudent = Pick<User, "id" | "name" | "email"> & {
   completedAt: string | null;
 };
 
-export type Work = {
-  /** Unique across assignments and quizzes, unlike the id. */
-  key: string;
-  kind: "assignment" | "quiz";
-  id: number;
-  title: string;
-  points: number;
-  dueAt: string | null;
-};
-
-export type Grade = {
-  status: "todo" | "missing" | "submitted" | "graded";
-  score: number | null;
-  late: boolean;
-};
-
-export type StudentWork = Work & Grade;
-
-export type StaffWork = Omit<Work, "points"> & {
-  points: number | null;
-  draft: boolean;
-  handedIn: number;
-  toMark: number;
-};
-
-export type ClassGrades = {
-  id: number;
-  work: Work[];
-  students: {
-    id: string;
-    name: string;
-    email: string;
-    average: number | null;
-    /** By the key of the work. */
-    grades: Record<string, Grade>;
-  }[];
-};
-
-export type AssignmentDetails = {
-  id: number;
-  title: string;
-  /** HTML, already cleaned by the API. */
-  instructions: string;
-  points: number;
-  dueAt: string | null;
-  status: "draft" | "published";
-  files: StoredFile[];
-  class: { id: number; name: string };
-  /** Only for students. Null until they save something. */
-  submission?: {
-    content: string;
-    submittedAt: string | null;
-    grade: number | null;
-    feedback: string;
-    late: boolean;
-    files: StoredFile[];
-  } | null;
-};
-
-/** One student's row on the teacher's grading page. */
-export type StudentSubmission = {
-  id: string;
-  name: string;
-  email: string;
-  submittedAt: string | null;
-  late: boolean;
-  content: string;
-  grade: number | null;
-  feedback: string;
-  files: StoredFile[];
-};
-
-export type QuestionType = "multiple_choice" | "true_false" | "short_answer";
+export type QuestionType = "multiple_choice" | "true_false";
 
 export type Question = {
   id: number;
@@ -293,9 +209,8 @@ export type Question = {
   prompt: string;
   points: number;
   options: string[];
-  /** Position in options. Null for short answers. */
+  /** Position in options. Null while a learner may not see it yet. */
   correctOption: number | null;
-  sampleAnswer: string | null;
 };
 
 export type AttemptSummary = {
@@ -305,44 +220,36 @@ export type AttemptSummary = {
   submittedAt: string | null;
   score: number;
   points: number;
-  /** Short answers the teacher still has to mark. */
-  toMark: number;
-  /** Only for students. */
+  /** Only for learners. */
   passed?: boolean;
 };
 
 export type QuizDetails = {
   id: number;
   title: string;
-  /** Set for quizzes that have to be passed to finish the course. */
-  moduleId: number | null;
   instructions: string;
   /** A percentage of the points. */
   passMark: number;
   retryWaitMinutes: number;
   timeLimitMinutes: number | null;
-  maxAttempts: number | null;
-  closesAt: string | null;
-  closed: boolean;
   shuffle: boolean;
   status: "draft" | "published";
   class: { id: number; name: string };
-  // Only for staff
+  // Only for admins
   questions?: Question[];
   attemptCount?: number;
-  // Only for students
+  // Only for learners
   questionCount?: number;
   points?: number;
   attempts?: AttemptSummary[];
   currentAttemptId?: number | null;
   canStart?: boolean;
-  attemptsLeft?: boolean;
   /** When the next attempt may start. Null if there's no wait. */
   retryAt?: string | null;
   passed?: boolean;
 };
 
-/** One attempt on the teacher's results page. */
+/** One attempt on the admin's results page. */
 export type StudentAttempt = AttemptSummary & {
   finished: boolean;
   student: { id: string; name: string; email: string };
@@ -365,7 +272,6 @@ export type OpenAttempt = AttemptBase & {
   secondsLeft: number | null;
   questions: (Pick<Question, "id" | "type" | "prompt" | "points" | "options"> & {
     choice: number | null;
-    text: string | null;
   })[];
 };
 
@@ -374,7 +280,6 @@ export type FinishedAttempt = AttemptBase & {
   submittedAt: string;
   score: number;
   points: number;
-  toMark: number;
   student: { id: string; name: string };
   passed: boolean;
   passMark: number;
@@ -382,12 +287,9 @@ export type FinishedAttempt = AttemptBase & {
   lessonsToReview: { id: number; title: string }[];
   /** False when `questions` leaves out the correct answers. */
   showAnswers: boolean;
-  /** Empty when not even the marks can be shown yet. */
   questions: (Question & {
     choice: number | null;
-    text: string | null;
     awarded: number;
-    needsMarking: boolean;
   })[];
 };
 
@@ -424,33 +326,13 @@ export type Notification = {
   kind:
     | "announcement"
     | "lesson"
-    | "assignment"
     | "quiz"
-    | "assignment_grade"
-    | "quiz_grade"
-    | "assignment_due"
-    | "quiz_due"
     | "discussion"
     | "reply";
   /** Id of the lesson, quiz and so on that it's about. */
   refId: number;
   text: string;
-  dueAt: string | null;
   createdAt: string;
   readAt: string | null;
   class: { id: number; name: string };
-};
-
-export type CalendarMonth = {
-  /** For example 2026-12. */
-  id: string;
-  classes: { id: number; name: string; schedules: Schedule[] }[];
-  deadlines: {
-    kind: Work["kind"];
-    id: number;
-    title: string;
-    dueAt: string;
-    draft: boolean;
-    classId: number;
-  }[];
 };

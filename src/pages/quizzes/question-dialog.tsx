@@ -29,15 +29,12 @@ type QuestionFormProps = {
   question?: Question;
   /** Where new questions are created. */
   createPath: string;
-  /** Course quizzes are marked automatically, so they can't have short answers. */
-  autoMarkedOnly?: boolean;
   onDone: () => void;
 };
 
 const QuestionForm = ({
   question,
   createPath,
-  autoMarkedOnly = false,
   onDone,
 }: QuestionFormProps) => {
   const [type, setType] = useState<QuestionType>(question?.type ?? "multiple_choice");
@@ -47,7 +44,6 @@ const QuestionForm = ({
     question?.type === "multiple_choice" ? question.options : ["", ""]
   );
   const [correct, setCorrect] = useState(question?.correctOption ?? 0);
-  const [sampleAnswer, setSampleAnswer] = useState(question?.sampleAnswer ?? "");
   const refresh = useRefresh();
   const { mutate: create, mutation: creating } = useCreate();
   const { mutate: update, mutation: updating } = useUpdate();
@@ -58,7 +54,7 @@ const QuestionForm = ({
       prompt,
       points: Number(points),
       ...(type === "multiple_choice" ? { options } : {}),
-      ...(type === "short_answer" ? { sampleAnswer } : { correctOption: correct }),
+      correctOption: correct,
     };
     const done = {
       onSuccess: () => {
@@ -114,9 +110,7 @@ const QuestionForm = ({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {Object.entries(QUESTION_TYPES)
-                .filter(([value]) => !autoMarkedOnly || value !== "short_answer")
-                .map(([value, label]) => (
+              {Object.entries(QUESTION_TYPES).map(([value, label]) => (
                 <SelectItem key={value} value={value}>
                   {label}
                 </SelectItem>
@@ -149,83 +143,67 @@ const QuestionForm = ({
         />
       </div>
 
-      {type === "short_answer" ? (
-        <div className="space-y-2">
-          <Label htmlFor="sample">Example of a good answer (optional)</Label>
-          <Textarea
-            id="sample"
-            maxLength={5000}
-            value={sampleAnswer}
-            onChange={(e) => setSampleAnswer(e.target.value)}
-          />
-          <p className="text-sm text-muted-foreground">
-            You mark these yourself. Students see the example together with the
-            correct answers.
-          </p>
-        </div>
-      ) : (
-        <fieldset className="space-y-2">
-          <legend className="mb-2 text-sm font-medium">
-            Options (select the correct one)
-          </legend>
-          <RadioGroup
-            value={String(correct)}
-            onValueChange={(value) => setCorrect(Number(value))}
+      <fieldset className="space-y-2">
+        <legend className="mb-2 text-sm font-medium">
+          Options (select the correct one)
+        </legend>
+        <RadioGroup
+          value={String(correct)}
+          onValueChange={(value) => setCorrect(Number(value))}
+        >
+          {shownOptions.map((option, index) => (
+            <div key={index} className="flex items-center gap-2">
+              <RadioGroupItem
+                value={String(index)}
+                id={`option-${index}`}
+                aria-label={`Option ${index + 1} is correct`}
+              />
+              {type === "true_false" ? (
+                <Label htmlFor={`option-${index}`}>{option}</Label>
+              ) : (
+                <>
+                  <Input
+                    aria-label={`Option ${index + 1}`}
+                    required
+                    maxLength={500}
+                    value={option}
+                    onChange={(e) =>
+                      setOptions(
+                        options.map((old, i) => (i === index ? e.target.value : old))
+                      )
+                    }
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Remove option ${index + 1}`}
+                    disabled={options.length <= 2}
+                    onClick={() => {
+                      setOptions(options.filter((_, i) => i !== index));
+                      // Keep the same option marked as correct.
+                      if (index < correct) setCorrect(correct - 1);
+                      if (index === correct) setCorrect(0);
+                    }}
+                  >
+                    <Trash2 />
+                  </Button>
+                </>
+              )}
+            </div>
+          ))}
+        </RadioGroup>
+        {type === "multiple_choice" && options.length < 10 && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setOptions([...options, ""])}
           >
-            {shownOptions.map((option, index) => (
-              <div key={index} className="flex items-center gap-2">
-                <RadioGroupItem
-                  value={String(index)}
-                  id={`option-${index}`}
-                  aria-label={`Option ${index + 1} is correct`}
-                />
-                {type === "true_false" ? (
-                  <Label htmlFor={`option-${index}`}>{option}</Label>
-                ) : (
-                  <>
-                    <Input
-                      aria-label={`Option ${index + 1}`}
-                      required
-                      maxLength={500}
-                      value={option}
-                      onChange={(e) =>
-                        setOptions(
-                          options.map((old, i) => (i === index ? e.target.value : old))
-                        )
-                      }
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Remove option ${index + 1}`}
-                      disabled={options.length <= 2}
-                      onClick={() => {
-                        setOptions(options.filter((_, i) => i !== index));
-                        // Keep the same option marked as correct.
-                        if (index < correct) setCorrect(correct - 1);
-                        if (index === correct) setCorrect(0);
-                      }}
-                    >
-                      <Trash2 />
-                    </Button>
-                  </>
-                )}
-              </div>
-            ))}
-          </RadioGroup>
-          {type === "multiple_choice" && options.length < 10 && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setOptions([...options, ""])}
-            >
-              <Plus /> Add option
-            </Button>
-          )}
-        </fieldset>
-      )}
+            <Plus /> Add option
+          </Button>
+        )}
+      </fieldset>
 
       <Button
         type="submit"
@@ -252,7 +230,7 @@ export const QuestionDialog = ({ trigger, ...props }: QuestionDialogProps) => {
         <DialogHeader>
           <DialogTitle>{props.question ? "Edit question" : "Add a question"}</DialogTitle>
           <DialogDescription>
-            Multiple choice and true or false are marked automatically.
+            Answers are marked automatically.
           </DialogDescription>
         </DialogHeader>
         <QuestionForm {...props} onDone={() => setIsOpen(false)} />

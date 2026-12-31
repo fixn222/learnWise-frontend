@@ -121,7 +121,7 @@ const LessonPage = ({ lesson }: { lesson: LessonDetails }) => {
           <p className="text-sm text-muted-foreground">{lesson.module.title}</p>
           <h1 className="page-title">{lesson.title}</h1>
           {lesson.status === "draft" && (
-            <Badge variant="outline">Draft: students can't see this yet</Badge>
+            <Badge variant="outline">Draft: learners can't see this yet</Badge>
           )}
         </div>
         {identity && !isStudent && (
@@ -150,7 +150,7 @@ const LessonPage = ({ lesson }: { lesson: LessonDetails }) => {
 
       {lesson.files.length > 0 && (
         <SectionCard title="Files">
-          <FileList files={lesson.files} resource="files" />
+          <FileList files={lesson.files} />
         </SectionCard>
       )}
 
