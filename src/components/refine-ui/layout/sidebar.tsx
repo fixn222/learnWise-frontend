@@ -68,18 +68,7 @@ export function Sidebar() {
             action="list"
           >
             <SidebarItem
-              // Learners only see the courses they joined there.
-              item={
-                item.name === "classes"
-                  ? {
-                      ...item,
-                      meta: {
-                        ...item.meta,
-                        label: isLearner ? "My courses" : "Manage courses",
-                      },
-                    }
-                  : item
-              }
+              item={withLabel(item, isLearner)}
               selectedKey={selectedKey}
             />
           </CanAccess>
@@ -88,6 +77,16 @@ export function Sidebar() {
     </ShadcnSidebar>
   );
 }
+
+/** Learners only see their own courses and certificates, so these are called something else. */
+const withLabel = (item: TreeMenuItem, isLearner: boolean): TreeMenuItem => {
+  const labels: Record<string, string> = {
+    classes: isLearner ? "My courses" : "Manage courses",
+    certificates: isLearner ? "Achievements" : "Certificates",
+  };
+  const label = labels[item.name];
+  return label ? { ...item, meta: { ...item.meta, label } } : item;
+};
 
 type MenuItemProps = {
   item: TreeMenuItem;
