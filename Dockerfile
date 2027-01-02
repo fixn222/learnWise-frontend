@@ -1,37 +1,33 @@
-# This Dockerfile uses `serve` npm package to serve the static files with node process.
-# You can find the Dockerfile for nginx in the following link:
-# https://github.com/refinedev/dockerfiles/blob/main/vite/Dockerfile.nginx
-FROM refinedev/node:18 AS base
+# Builds the app, then serves the static files with `serve` on port 3000.
+#
+#   docker build --build-arg VITE_API_URL=https://api.example.com -t learnwise-frontend .
+#   docker run -p 3000:3000 learnwise-frontend
 
-FROM base as deps
+# The same Node version as CI.
+FROM node:26-alpine AS builder
+WORKDIR /app
 
-COPY package.json yarn.lock* package-lock.json* pnpm-lock.yaml* .npmrc* ./
-
-RUN \
-  if [ -f yarn.lock ]; then yarn --frozen-lockfile; \
-  elif [ -f package-lock.json ]; then npm ci; \
-  elif [ -f pnpm-lock.yaml ]; then yarn global add pnpm && pnpm i --frozen-lockfile; \
-  else echo "Lockfile not found." && exit 1; \
-  fi
-
-FROM base as builder
-
-ENV NODE_ENV production
-
-COPY --from=deps /app/refine/node_modules ./node_modules
+COPY package.json package-lock.json .npmrc ./
+RUN npm ci
 
 COPY . .
 
-RUN npm run build
+# Address of the backend, without /api. Vite writes it into the files while building,
+# so setting it when the container starts has no effect.
+ARG VITE_API_URL
+RUN test -n "$VITE_API_URL" || { echo "Missing --build-arg VITE_API_URL=<backend address>"; exit 1; }
+RUN VITE_API_URL="$VITE_API_URL" npm run build
 
-FROM base as runner
+FROM node:26-alpine AS runner
+ENV NODE_ENV=production
+WORKDIR /app
 
-ENV NODE_ENV production
+RUN npm install -g serve@14.2.8
 
-RUN npm install -g serve
+COPY --from=builder /app/dist ./dist
 
-COPY --from=builder /app/refine/dist ./
+USER node
+EXPOSE 3000
 
-USER refine
-
-CMD ["serve"]
+# --single answers every unknown path with index.html, so links like /verify-email work.
+CMD ["serve", "--single", "--listen", "3000", "dist"]
